@@ -4,6 +4,16 @@ import { PauseIcon, PlayIcon } from './icons'
 const SKIP_SECONDS = 15
 const SPEEDS = [1, 1.25, 1.5, 0.75]
 
+const MEDIA_ACTIONS = ['play', 'pause', 'seekbackward', 'seekforward', 'seekto']
+
+function setMediaAction(action, handler) {
+  try {
+    navigator.mediaSession.setActionHandler(action, handler)
+  } catch {
+    // This browser does not know the action
+  }
+}
+
 const formatTime = seconds => {
   const total = Math.floor(seconds)
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
@@ -77,14 +87,19 @@ function AudioPlayer({ src, seconds, title }) {
       artist: 'Chlieb náš každodenný',
       artwork: [{ src: '/podcast/cover.jpg', sizes: '2316x2316', type: 'image/jpeg' }],
     })
-    for (const [action, handler] of Object.entries(actions)) {
-      try {
-        mediaSession.setActionHandler(action, handler)
-      } catch {
-        // This browser does not know the action
-      }
-    }
+    for (const action of MEDIA_ACTIONS) setMediaAction(action, actions[action])
   }, [isPlaying, title])
+
+  // Without this, the lock screen could still start the recording of the previous day
+  useEffect(() => {
+    const audio = audioRef.current
+    return () => {
+      audio.pause()
+      if (!('mediaSession' in navigator)) return
+      navigator.mediaSession.metadata = null
+      for (const action of MEDIA_ACTIONS) setMediaAction(action, null)
+    }
+  }, [])
 
   return (
     <section
