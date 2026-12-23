@@ -34,7 +34,7 @@ export function BookIcon() {
 
 export function PlayIcon() {
   return (
-    <svg className="h-7 w-7 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className="h-7 w-7" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
       <path d="M7 4.5v15a1 1 0 0 0 1.53.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5z" />
     </svg>
   )
