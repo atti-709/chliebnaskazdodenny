@@ -162,7 +162,7 @@ describe('GET /podcast/feed.xml', () => {
     try {
       assert.match(request().headers['cache-control'], /s-maxage=42\b/)
       mock.timers.setTime(next)
-      assert.match(request().headers['cache-control'], /s-maxage=300\b/)
+      assert.match(request().headers['cache-control'], /s-maxage=86400\b/)
     } finally {
       mock.timers.reset()
     }

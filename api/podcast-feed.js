@@ -2,7 +2,10 @@
 //
 // Episodes are uploaded in advance and appear once their publish time passes.
 // The CDN copy expires exactly at the next publish time, so no cron job or
-// deploy is needed to release an episode.
+// deploy is needed to release an episode. Until then the feed cannot change:
+// Vercel clears its CDN cache on every deploy. Keep the long cache time, because
+// each run sends the whole feed (~0.5 MB) from the function to the CDN, which
+// counts towards the "Fast Origin Transfer" limit.
 
 import { createHash } from 'node:crypto'
 import {
@@ -12,7 +15,7 @@ import {
   loadPodcast,
 } from './_podcast.js'
 
-const MAX_CDN_SECONDS = 300
+const MAX_CDN_SECONDS = 24 * 60 * 60
 
 // CDNs mark the ETag as weak (W/"...") when they compress the response
 const matchesETag = (header, etag) =>
