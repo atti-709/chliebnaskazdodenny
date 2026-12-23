@@ -42,7 +42,10 @@ from the storage. `podcast:check` also shows until which day episodes are record
 
 - **Wrong title:** fix it in Notion, run `podcast:build` for that year, commit and deploy.
 - **New recording:** replace the file on the shared drive, then run all steps above. The episode
-  gets a new audio URL but keeps its GUID.
+  gets a new audio URL but keeps its GUID. Remove the old file: if there are several, a WAV wins
+  over an M4A or MP3.
+- **New recording for a 2026 episode:** these came from RSS.com, so name the days explicitly:
+  `npm run podcast:build -- --year 2026 --from 2026-07-01 --to 2026-07-31`.
 
 ## One-time setup
 
@@ -100,15 +103,17 @@ player on days that have no episode in the manifest.
 RSS.com publishes the last episode it has on **31 December 2026 at 04:00**. The first one that
 exists only here is **1 January 2027 at 04:00**. The switch belongs between the two.
 
-Before that:
+Now, not on 31 December:
 
+- [ ] In RSS.com, choose a plan that keeps the podcast active and turn off **Copy Protection**.
+      Free is enough for the redirect. Without a plan the redirect is not available, and
+      nothing guarantees that the episodes until 31 December are released.
 - [ ] Finish the one-time setup above.
-- [ ] In RSS.com, choose a plan that keeps the podcast active (Free is enough for a redirect)
-      and turn off **Copy Protection**.
 
 On 31 December, after 04:00:
 
-1. Copy the last episodes with their GUIDs. The final check must report all 365:
+1. Copy the last episodes with their GUIDs. Until this is done, the check reports 24 to 31
+   December as missing. Afterwards it must report no problems and 365 old episodes:
 
    ```bash
    npm run podcast:import

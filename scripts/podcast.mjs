@@ -33,7 +33,7 @@ import { notionConfig } from './lib/config.js' // also loads .env.local
 import { getSeasonNumber } from './lib/notion-api.js'
 import { createPragueTime4AMISO } from './lib/timezone-utils.js'
 import { extractDate, extractTitle, queryDatabaseAll } from '../api/_utils.js'
-import { getAudioUrl, getPublishedEpisodes, loadPodcast } from '../api/_podcast.js'
+import { getAudioUrl, getEnclosureUrl, getPublishedEpisodes, loadPodcast } from '../api/_podcast.js'
 import { encodeEpisode, hashFile, probeAudio } from './lib/podcast/audio-files.js'
 import { checkAudioUrl, compareWithFeed, findMissingDates } from './lib/podcast/checks.js'
 import { mapWithLimit } from './lib/podcast/concurrency.js'
@@ -48,7 +48,7 @@ import {
   validateEpisodes,
 } from './lib/podcast/manifest.js'
 import { findRecordings, matchesTitle } from './lib/podcast/recordings.js'
-import { cleanTitle, parseFeed } from './lib/podcast/rss-import.js'
+import { cleanTitle, getEpisodeOfDate, parseFeed } from './lib/podcast/rss-import.js'
 import { createStorage } from './lib/podcast/storage.js'
 
 const NETWORK_LIMIT = 6
@@ -72,7 +72,7 @@ const getErrors = (results, getLabel) =>
     .map(({ item, error }) => `${getLabel(item)}: ${error.message.split('\n')[0]}`)
 
 /**
- * Titles and episode numbers of one year; numbering follows the dates in Notion
+ * Titles and episode numbers of one year (1 January = 1)
  * @returns {Promise<Map<string, {title: string, episode: number}>>} By date
  */
 async function fetchNotionEpisodes(year) {
@@ -84,9 +84,10 @@ async function fetchNotionEpisodes(year) {
       title: cleanTitle(extractTitle(properties)),
     }))
     .filter(row => row.date.startsWith(String(year)))
-    .sort((a, b) => a.date.localeCompare(b.date))
 
-  const byDate = new Map(rows.map((row, index) => [row.date, { ...row, episode: index + 1 }]))
+  const byDate = new Map(
+    rows.map(row => [row.date, { ...row, episode: getEpisodeOfDate(row.date) }])
+  )
   if (byDate.size !== rows.length) {
     throw new Error(`Notion has several rows for the same date in ${year}`)
   }
@@ -192,6 +193,9 @@ async function importEpisodes({ feed = show.importFeedUrl, 'dry-run': dryRun }) 
 
 /* ---------------------------------- build ---------------------------------- */
 
+/** What must not change when an existing episode gets new audio */
+const pickIdentity = episode => episode && { guid: episode.guid, publishedAt: episode.publishedAt }
+
 const hasSameSource = (episode, recording) =>
   episode.source?.bytes === recording.bytes && episode.source?.modified === recording.modified
 
@@ -203,13 +207,17 @@ async function buildEpisodes({ year, from, to, 'dry-run': dryRun }) {
 
   const manifest = new Map(readManifest().map(episode => [episode.date, episode]))
   const notionEpisodes = await fetchNotionEpisodes(year)
-  const { recordings, problems } = await findRecordings(year)
 
-  // Earlier episodes are published by the previous host. They must be imported, because
-  // building them here would give them a new GUID.
-  const selected = recordings.filter(
-    ({ date }) => date >= show.firstSelfHostedDate && (!from || date >= from) && (!to || date <= to)
+  // Episodes from the previous host must be imported first, because building them here would
+  // give them a new GUID. After that, --from/--to can replace their audio.
+  const canBuild = date =>
+    date >= show.firstSelfHostedDate || (Boolean(from || to) && manifest.has(date))
+  const { recordings, problems } = await findRecordings(
+    year,
+    date => canBuild(date) && (!from || date >= from) && (!to || date <= to)
   )
+  const warnings = []
+  const printWarnings = () => warnings.forEach(warning => console.log(`⚠️  ${warning}`))
 
   const isUpToDate = recording => {
     const episode = manifest.get(recording.date)
@@ -219,23 +227,24 @@ async function buildEpisodes({ year, from, to, 'dry-run': dryRun }) {
       existsSync(getLocalAudioPath(episode.audio.key))
     )
   }
-  const toEncode = selected.filter(recording => {
+  const toEncode = recordings.filter(recording => {
     const row = notionEpisodes.get(recording.date)
     if (!row?.title) {
       problems.push(`${recording.date}: no title in Notion`)
       return false
     }
     if (!matchesTitle(recording.file, row.title)) {
-      console.log(`⚠️  ${recording.date}: is "${recording.file}" really "${row.title}"?`)
+      warnings.push(`${recording.date}: is "${recording.file}" really "${row.title}"?`)
     }
     return !isUpToDate(recording)
   })
-  console.log(`🎙️  ${selected.length} recordings, ${toEncode.length} to encode`)
+  console.log(`🎙️  ${recordings.length} recordings, ${toEncode.length} to encode`)
 
   if (dryRun) {
     toEncode.forEach(({ date, file }) =>
       console.log(`   ${date}  ${notionEpisodes.get(date).title}  ←  ${file}`)
     )
+    printWarnings()
     reportProblems('Problems', problems)
     return
   }
@@ -259,8 +268,9 @@ async function buildEpisodes({ year, from, to, 'dry-run': dryRun }) {
         season: getSeasonNumber(date),
         episode,
         title,
-        guid: manifest.get(date)?.guid ?? `chliebnaskazdodenny.sk/${date}`,
+        guid: `chliebnaskazdodenny.sk/${date}`,
         publishedAt: createPragueTime4AMISO(date).replace('.000Z', 'Z'),
+        ...pickIdentity(manifest.get(date)),
         audio,
         source: { file, bytes, modified },
       },
@@ -278,6 +288,7 @@ async function buildEpisodes({ year, from, to, 'dry-run': dryRun }) {
   }
 
   console.log(`✅ Manifest has ${readManifest().length} episodes`)
+  printWarnings()
   reportProblems('Problems', [...problems, ...getErrors(results, item => item.date)])
 }
 
@@ -332,10 +343,7 @@ async function checkPodcast({ 'old-feed': oldFeed, audio, 'live-feed': liveFeed 
   )
 
   reportProblems('Manifest problems', validateEpisodes(episodes))
-  const missingDates = findMissingDates(episodes)
-  if (missingDates.length > 0) {
-    console.log(`⚠️  Days without an episode: ${missingDates.join(', ')}`)
-  }
+  reportProblems('Days without an episode', findMissingDates(episodes))
 
   if (oldFeed) {
     const { items } = await fetchFeed(show.importFeedUrl)
@@ -359,7 +367,10 @@ async function checkPodcast({ 'old-feed': oldFeed, audio, 'live-feed': liveFeed 
 
   if (liveFeed) {
     const { items } = await fetchFeed(show.feedUrl)
-    const problems = compareWithFeed(items, published, { complete: true })
+    const problems = compareWithFeed(items, published, {
+      complete: true,
+      getUrl: episode => getEnclosureUrl(show, episode),
+    })
     reportProblems('Differences in the live feed', problems)
     if (problems.length === 0) console.log(`✅ Live feed has all ${items.length} episodes`)
   }

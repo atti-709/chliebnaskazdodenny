@@ -13,7 +13,7 @@
  *   }
  */
 
-import { readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -105,7 +105,34 @@ export function validateEpisodes(episodes) {
 }
 
 /** @returns {Array<Object>} Manifest entries */
-export const readManifest = () => JSON.parse(readFileSync(MANIFEST_PATH, 'utf8'))
+export const readManifest = (filePath = MANIFEST_PATH) => JSON.parse(readFileSync(filePath, 'utf8'))
+
+const LOCK_WAIT_MS = 50
+const LOCK_ATTEMPTS = 200
+
+/** Runs a short synchronous action while no other process can do the same */
+function withLock(filePath, action) {
+  const lockPath = `${filePath}.lock`
+  for (let attempt = 1; ; attempt++) {
+    try {
+      mkdirSync(lockPath) // fails when it already exists
+      break
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error
+      if (attempt === LOCK_ATTEMPTS) {
+        throw new Error(
+          `The manifest is locked. If no podcast command is running, delete ${lockPath}`
+        )
+      }
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LOCK_WAIT_MS)
+    }
+  }
+  try {
+    action()
+  } finally {
+    rmdirSync(lockPath)
+  }
+}
 
 /**
  * Serializes the manifest with one episode per line, which keeps git diffs readable
@@ -120,21 +147,24 @@ export function serializeManifest(episodes) {
 }
 
 /**
- * Adds or replaces episodes (matched by date) in the manifest file. The file is read
- * again right before writing, so parallel commands do not undo each other's changes.
+ * Adds or replaces episodes (matched by date) in the manifest file. The file is locked and
+ * read again before writing, so parallel commands do not undo each other's changes.
  * @param {Array<Object>} changes - New or changed entries
+ * @param {string} [filePath] - Manifest file
  */
-export function saveEpisodes(changes) {
-  const byDate = new Map(readManifest().map(entry => [entry.date, entry]))
-  changes.forEach(entry => byDate.set(entry.date, entry))
-  const episodes = [...byDate.values()]
+export function saveEpisodes(changes, filePath = MANIFEST_PATH) {
+  withLock(filePath, () => {
+    const byDate = new Map(readManifest(filePath).map(entry => [entry.date, entry]))
+    changes.forEach(entry => byDate.set(entry.date, entry))
+    const episodes = [...byDate.values()]
 
-  const problems = validateEpisodes(episodes)
-  if (problems.length > 0) {
-    throw new Error(`Refusing to write an invalid manifest:\n  ${problems.join('\n  ')}`)
-  }
-  // Write and rename, so an interrupted run cannot leave a half-written file
-  const temporaryPath = `${MANIFEST_PATH}.${process.pid}.tmp`
-  writeFileSync(temporaryPath, serializeManifest(episodes))
-  renameSync(temporaryPath, MANIFEST_PATH)
+    const problems = validateEpisodes(episodes)
+    if (problems.length > 0) {
+      throw new Error(`Refusing to write an invalid manifest: ${problems.join('; ')}`)
+    }
+    // Write and rename, so an interrupted run cannot leave a half-written file
+    const temporaryPath = `${filePath}.tmp`
+    writeFileSync(temporaryPath, serializeManifest(episodes))
+    renameSync(temporaryPath, filePath)
+  })
 }

@@ -79,10 +79,11 @@ async function listAudioFiles(folder) {
 
 /**
  * @param {string} year - Year to scan (YYYY)
+ * @param {(date: string) => boolean} isWanted - Selects the dates to look at
  * @returns {Promise<{recordings: Array<Object>, problems: string[]}>} Recordings sorted by
  *   date: {date, path, file, bytes, modified}
  */
-export async function findRecordings(year) {
+export async function findRecordings(year, isWanted) {
   const problems = []
   const pathsByDate = new Map()
   const add = (date, filePath) =>
@@ -91,7 +92,7 @@ export async function findRecordings(year) {
   const folders = await listEpisodeFolders({ year })
   await Promise.all(
     folders
-      .filter(folder => folder.date)
+      .filter(folder => folder.date && isWanted(folder.date))
       .map(async folder => {
         const files = await listAudioFiles(path.join(folder.path, 'FINAL'))
         files.forEach(file => add(folder.date, file))
@@ -101,7 +102,7 @@ export async function findRecordings(year) {
   for (const file of await listAudioFiles(episodesConfig.flatPath)) {
     const date = parseDateFromFileName(path.basename(file))
     if (!date) problems.push(`No valid date in the file name: ${path.basename(file)}`)
-    else if (date.startsWith(year)) add(date, file)
+    else if (date.startsWith(year) && isWanted(date)) add(date, file)
   }
 
   const recordings = []

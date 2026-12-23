@@ -101,7 +101,7 @@ const cdata = html =>
 const element = (name, value) => `<${name}>${escapeXml(value)}</${name}>`
 
 /** Podcast stats services such as OP3 work by prefixing the audio URL without its scheme */
-function getEnclosureUrl(show, episode) {
+export function getEnclosureUrl(show, episode) {
   const url = getAudioUrl(show, episode)
   return show.enclosurePrefix ? show.enclosurePrefix + url.replace(/^https:\/\//, '') : url
 }

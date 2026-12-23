@@ -26,9 +26,10 @@ export function findMissingDates(episodes) {
  * @param {Array<Object>} episodes - Manifest entries
  * @param {Object} [options]
  * @param {boolean} [options.complete] - Our own feed: every episode must be in it
+ * @param {(episode: Object) => string} [options.getUrl] - Expected audio URL of an episode
  * @returns {string[]} Differences
  */
-export function compareWithFeed(feedItems, episodes, { complete = false } = {}) {
+export function compareWithFeed(feedItems, episodes, { complete = false, getUrl } = {}) {
   const problems = []
   const byGuid = new Map(episodes.map(episode => [episode.guid, episode]))
 
@@ -49,6 +50,15 @@ export function compareWithFeed(feedItems, episodes, { complete = false } = {}) 
       problems.push(
         `${item.date}: audio is ${item.enclosure.bytes} bytes, manifest has ${episode.audio.bytes}`
       )
+    }
+  }
+
+  if (getUrl) {
+    for (const item of feedItems) {
+      const episode = byGuid.get(item.guid)
+      if (episode && item.enclosure.url !== getUrl(episode)) {
+        problems.push(`${item.date}: audio address is ${item.enclosure.url}`)
+      }
     }
   }
 

@@ -31,6 +31,14 @@ export function getDateOfEpisode(season, episode) {
 }
 
 /**
+ * Reverse of getDateOfEpisode()
+ * @param {string} date - Date (YYYY-MM-DD)
+ * @returns {number} Episode number within its year (1 January = 1)
+ */
+export const getEpisodeOfDate = date =>
+  (Date.parse(date) - Date.parse(`${date.slice(0, 4)}-01-01`)) / (24 * 60 * 60 * 1000) + 1
+
+/**
  * Parses the feed of the previous host
  * @param {string} xml - RSS XML
  * @returns {{podcastGuid: string, items: Array<Object>, warnings: string[]}} Items have the

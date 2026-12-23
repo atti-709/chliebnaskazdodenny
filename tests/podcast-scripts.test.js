@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
+import { execFile } from 'node:child_process'
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { after, before, describe, it } from 'node:test'
+import { promisify } from 'node:util'
 import { loadPodcast } from '../api/_podcast.js'
 import { checkAudioUrl, compareWithFeed, findMissingDates } from '../scripts/lib/podcast/checks.js'
 import { mapWithLimit } from '../scripts/lib/podcast/concurrency.js'
@@ -17,7 +22,7 @@ import {
   parseDateFromFileName,
   pickRecording,
 } from '../scripts/lib/podcast/recordings.js'
-import { getDateOfEpisode, parseFeed } from '../scripts/lib/podcast/rss-import.js'
+import { getDateOfEpisode, getEpisodeOfDate, parseFeed } from '../scripts/lib/podcast/rss-import.js'
 import { createStorage } from '../scripts/lib/podcast/storage.js'
 import { createPragueTime4AMISO } from '../scripts/lib/timezone-utils.js'
 
@@ -69,6 +74,34 @@ describe('manifest file', () => {
       ['2027-01-01', '2027-01-02']
     )
     assert.equal(serializeManifest([]), '[]\n')
+  })
+
+  it('keeps every episode when several commands save at once', async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'podcast-'))
+    const file = path.join(directory, 'episodes.json')
+    writeFileSync(file, '[]')
+    const manifestModule = new URL('../scripts/lib/podcast/manifest.js', import.meta.url).href
+    const script = `
+      import { saveEpisodes } from '${manifestModule}'
+      const [file, year] = process.argv.slice(1)
+      for (let day = 1; day <= 40; day++) {
+        const date = new Date(Date.UTC(year, 0, day)).toISOString().slice(0, 10)
+        const audio = { key: \`episodes/\${year}/\${date}-0a1b2c3d.mp3\`, bytes: 1, seconds: 1 }
+        const fields = { date, season: year - 2025, episode: day, title: 'T', guid: date }
+        saveEpisodes([{ ...fields, publishedAt: date, audio }], file)
+      }`
+    const years = ['2026', '2027', '2028']
+    try {
+      await Promise.all(
+        years.map(year =>
+          promisify(execFile)(process.execPath, ['--input-type=module', '-e', script, file, year])
+        )
+      )
+      assert.equal(JSON.parse(readFileSync(file, 'utf8')).length, 40 * years.length)
+      assert.deepEqual(readdirSync(directory), ['episodes.json'])
+    } finally {
+      rmSync(directory, { recursive: true })
+    }
   })
 
   it('uses content-addressed audio keys', () => {
@@ -151,6 +184,9 @@ describe('import from the previous host', () => {
   it('maps episode numbers to dates, also in leap years', () => {
     assert.equal(getDateOfEpisode(1, 357), '2026-12-23')
     assert.equal(getDateOfEpisode(3, 60), '2028-02-29')
+    assert.equal(getEpisodeOfDate('2026-12-23'), 357)
+    assert.equal(getEpisodeOfDate('2028-02-29'), 60)
+    assert.equal(getEpisodeOfDate('2027-01-01'), 1)
   })
 
   it('refuses an item without a GUID', () => {
@@ -176,6 +212,9 @@ describe('checks', () => {
     )
     assert.match(compareWithFeed([], [episode], { complete: true }).join(), /missing in the feed/)
     assert.deepEqual(compareWithFeed([], [episode]), [])
+
+    const getUrl = () => 'https://audio.example.com/a.mp3'
+    assert.match(compareWithFeed([item], [episode], { getUrl }).join(), /audio address/)
   })
 })
 
