@@ -52,12 +52,19 @@ export default async function handler(req, res) {
     return
   }
 
-  const podcast = loadPodcast()
+  // Broken podcast data must not take the texts down; the page then uses the embedded player
+  let podcast = null
+  try {
+    podcast = loadPodcast()
+  } catch (error) {
+    console.error('Podcast data could not be loaded:', error)
+  }
 
   // Fetches blocks for a page and converts to devotional format
   const fetchAndConvertPage = async page => {
     const blocks = await fetchPageBlocks(page.id, NOTION_API_KEY)
-    return withAudio(convertNotionPageToDevotional(page, blocks), podcast)
+    const devotional = convertNotionPageToDevotional(page, blocks)
+    return podcast ? withAudio(devotional, podcast) : { ...devotional, audio: null }
   }
 
   try {
