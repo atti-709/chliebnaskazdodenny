@@ -3,7 +3,16 @@
   "outputDirectory": "dist",
   "devCommand": "npm run dev",
   "installCommand": "npm install",
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "data/podcast/*.json"
+    }
+  },
   "rewrites": [
+    {
+      "source": "/podcast/feed.xml",
+      "destination": "/api/podcast-feed"
+    },
     {
       "source": "/api/:path*",
       "destination": "/api/:path*"
