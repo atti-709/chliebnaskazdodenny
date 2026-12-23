@@ -6,8 +6,9 @@
  * Usage:
  *   node scripts/podcast.mjs import [--feed <url|file>] [--dry-run]
  *       Copies published episodes (GUIDs, dates, audio) from the previous host
- *   node scripts/podcast.mjs build --year <YYYY> [--from <date>] [--to <date>] [--dry-run]
- *       Turns new recordings from the shared drive into MP3s and manifest entries
+ *   node scripts/podcast.mjs build --year <YYYY> [--from <date>] [--to <date>] [--force] [--dry-run]
+ *       Turns new recordings from the shared drive into MP3s and manifest entries; --force
+ *       also converts recordings that did not change
  *   node scripts/podcast.mjs upload [--dry-run]
  *       Uploads MP3s that are not in the storage yet
  *   node scripts/podcast.mjs check [--old-feed] [--audio] [--live-feed]
@@ -34,7 +35,13 @@ import { getSeasonNumber } from './lib/notion-api.js'
 import { createPragueTime4AMISO } from './lib/timezone-utils.js'
 import { extractDate, extractTitle, queryDatabaseAll } from '../api/_utils.js'
 import { getAudioUrl, getEnclosureUrl, getPublishedEpisodes, loadPodcast } from '../api/_podcast.js'
-import { encodeEpisode, hashFile, probeAudio } from './lib/podcast/audio-files.js'
+import {
+  LOUDNESS_TOLERANCE,
+  TARGET_LUFS,
+  encodeEpisode,
+  hashFile,
+  probeAudio,
+} from './lib/podcast/audio-files.js'
 import { checkAudioUrl, compareWithFeed, findMissingDates } from './lib/podcast/checks.js'
 import { mapWithLimit } from './lib/podcast/concurrency.js'
 import {
@@ -199,7 +206,7 @@ const pickIdentity = episode => episode && { guid: episode.guid, publishedAt: ep
 const hasSameSource = (episode, recording) =>
   episode.source?.bytes === recording.bytes && episode.source?.modified === recording.modified
 
-async function buildEpisodes({ year, from, to, 'dry-run': dryRun }) {
+async function buildEpisodes({ year, from, to, force, 'dry-run': dryRun }) {
   if (!/^\d{4}$/.test(year ?? '')) throw new Error('Pass the year, e.g. --year 2027')
   for (const date of [from, to]) {
     if (date && !isRealDate(date)) throw new Error(`Invalid date ${date}, use YYYY-MM-DD`)
@@ -236,7 +243,7 @@ async function buildEpisodes({ year, from, to, 'dry-run': dryRun }) {
     if (!matchesTitle(recording.file, row.title)) {
       warnings.push(`${recording.date}: is "${recording.file}" really "${row.title}"?`)
     }
-    return !isUpToDate(recording)
+    return force || !isUpToDate(recording)
   })
   console.log(`🎙️  ${recordings.length} recordings, ${toEncode.length} to encode`)
 
@@ -254,13 +261,18 @@ async function buildEpisodes({ year, from, to, 'dry-run': dryRun }) {
     const { date, file, bytes, modified } = recording
     const { title, episode } = notionEpisodes.get(date)
     const temporaryPath = getTemporaryPath(date)
-    const { seconds } = await encodeEpisode(recording.path, temporaryPath, {
+    const { seconds, inputLufs, lufs } = await encodeEpisode(recording.path, temporaryPath, {
       title,
       artist: show.author,
       album: show.title,
       genre: 'Podcast',
       date,
     })
+    if (Math.abs(lufs - TARGET_LUFS) > LOUDNESS_TOLERANCE) {
+      warnings.push(
+        `${date}: loudness is ${lufs} LUFS (recording ${inputLufs}), please listen to it`
+      )
+    }
     const audio = { ...(await storeAudio(temporaryPath, date)), seconds: Math.round(seconds) }
     saveEpisodes([
       {
@@ -382,7 +394,13 @@ const COMMANDS = {
   import: { run: importEpisodes, options: { feed: 'string', 'dry-run': 'boolean' } },
   build: {
     run: buildEpisodes,
-    options: { year: 'string', from: 'string', to: 'string', 'dry-run': 'boolean' },
+    options: {
+      year: 'string',
+      from: 'string',
+      to: 'string',
+      force: 'boolean',
+      'dry-run': 'boolean',
+    },
   },
   upload: { run: uploadEpisodes, options: { 'dry-run': 'boolean' } },
   check: {
