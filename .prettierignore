@@ -26,3 +26,6 @@ pnpm-lock.yaml
 # Generated files
 *.tsbuildinfo
 
+
+# One episode per line, written by scripts/podcast.mjs
+data/podcast/episodes.json

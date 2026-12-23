@@ -37,7 +37,7 @@ This application is configured for both **Netlify** and **Vercel**. Choose the p
 
 1. Click **"Add new site"** → **"Import an existing project"**
 2. Choose your Git provider (GitHub, GitLab, or Bitbucket)
-3. Select your repository: `chliebnaskazdodenny-web`
+3. Select your repository: `chliebnaskazdodenny`
 4. Configure build settings:
    - **Build command**: `npm run build` (auto-detected from `netlify.toml`)
    - **Publish directory**: `dist` (auto-detected from `netlify.toml`)
@@ -89,7 +89,7 @@ This application is configured for both **Netlify** and **Vercel**. Choose the p
 ### Step 2: Import Project
 
 1. Click **"Add New..."** → **"Project"**
-2. Import your Git repository: `chliebnaskazdodenny-web`
+2. Import your Git repository: `chliebnaskazdodenny`
 3. Configure project:
    - **Framework Preset**: Vite (auto-detected)
    - **Build Command**: `npm run build` (auto-detected)

@@ -40,3 +40,6 @@ scripts/assets/
 CHLIEB*.txt
 CHLIEB*.html
 *.html.zip
+
+# Podcast MP3s (local copy of the storage bucket)
+podcast-audio/

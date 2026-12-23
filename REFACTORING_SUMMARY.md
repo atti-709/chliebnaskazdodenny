@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document summarizes the comprehensive refactoring of the chliebnaskazdodenny-web codebase, with all Strapi dependencies removed and the architecture improved for better maintainability and scalability.
+This document summarizes the comprehensive refactoring of the chliebnaskazdodenny codebase, with all Strapi dependencies removed and the architecture improved for better maintainability and scalability.
 
 ## Changes Made
 

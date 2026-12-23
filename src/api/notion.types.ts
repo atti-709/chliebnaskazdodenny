@@ -141,6 +141,13 @@ export interface NotionQueryResponse {
   page_or_database: Record<string, unknown>
 }
 
+// Self-hosted podcast episode
+export interface DevotionalAudio {
+  url: string
+  seconds: number
+  publishedAt: string // ISO date and time
+}
+
 // Devotional data structure returned from API
 export interface Devotional {
   id: string
@@ -149,6 +156,7 @@ export interface Devotional {
   quote: string
   text: NotionBlock[]
   spotifyEmbedUri: string
+  audio: DevotionalAudio | null // null: use spotifyEmbedUri
   questions: string
   verseDay: string
   prayer: string

@@ -127,7 +127,7 @@ export async function getEpisodeFromNotion(date, includeEpisodeNumber = false) {
 /**
  * First year of the podcast; it is iTunes season 1 and every later year is the next season
  */
-const FIRST_SEASON_YEAR = 2026
+export const FIRST_SEASON_YEAR = 2026
 
 /**
  * Returns the iTunes season of an episode: one season per year (2026 = 1, 2027 = 2, ...)

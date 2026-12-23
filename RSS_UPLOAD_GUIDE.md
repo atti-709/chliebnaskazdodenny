@@ -388,7 +388,7 @@ crontab -e
 
 2. Add a line to run the script daily at 5:00 AM:
 ```cron
-0 5 * * * cd /Users/atti/Source/Repos/chliebnaskazdodenny-web && /usr/local/bin/node scripts/upload-to-rss.mjs --skip-uploaded >> /tmp/rss-upload.log 2>&1
+0 5 * * * cd /Users/atti/Source/Repos/chliebnaskazdodenny && /usr/local/bin/node scripts/upload-to-rss.mjs --skip-uploaded >> /tmp/rss-upload.log 2>&1
 ```
 
 This will:

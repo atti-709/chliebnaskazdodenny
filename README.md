@@ -86,13 +86,15 @@ The built files will be in the `dist` directory, ready for deployment.
 This project includes automated tools for publishing podcast episodes:
 
 - **Notion Integration**: Content management for episode metadata
-- **RSS.com Upload**: Automated episode uploading to RSS.com
+- **Self-hosted podcast**: RSS feed, episode manifest and MP3 upload (`npm run podcast:*`)
+- **RSS.com Upload**: Automated episode uploading to RSS.com (used until the end of 2026)
 - **Spotify Sync**: Automatic syncing of Spotify embeds via Vercel cron jobs
 
 ### Quick Start Guides
 
-1. [RSS.com Upload Guide](./RSS_UPLOAD_GUIDE.md) - Upload episodes to RSS.com
-2. [Spotify Sync Guide](./SPOTIFY_SYNC_GUIDE.md) - Set up automatic Spotify embed syncing
+1. [Podcast Hosting](./PODCAST_HOSTING.md) - Add episodes, set up storage, move from RSS.com
+2. [RSS.com Upload Guide](./RSS_UPLOAD_GUIDE.md) - Upload episodes to RSS.com
+3. [Spotify Sync Guide](./SPOTIFY_SYNC_GUIDE.md) - Set up automatic Spotify embed syncing
 
 ## Notion Integration
 
@@ -164,7 +166,7 @@ The application can be deployed to any static hosting service:
 ## Project Structure
 
 ```
-chliebnaskazdodenny-web/
+chliebnaskazdodenny/
 ├── src/
 │   ├── api/
 │   │   ├── notion.ts          # Notion API client
