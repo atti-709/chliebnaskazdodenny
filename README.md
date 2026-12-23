@@ -164,7 +164,7 @@ The application can be deployed to any static hosting service:
 ## Project Structure
 
 ```
-chliebnaskazdodenny-web/
+chliebnaskazdodenny/
 ├── src/
 │   ├── api/
 │   │   ├── notion.ts          # Notion API client
