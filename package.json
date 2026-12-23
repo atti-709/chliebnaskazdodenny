@@ -26,7 +26,12 @@
     "rss:update-dry": "node scripts/update-rss-episodes.mjs --dry-run",
     "rss:update-description": "node scripts/update-rss-episodes.mjs --description-only",
     "rss:update-audio": "node scripts/update-rss-episodes.mjs --audio-only",
-    "spotify:sync": "node -e \"require('node-fetch').then(f => f.default('http://localhost:5173/api/sync-spotify-embeds').then(r => r.json()).then(console.log))\""
+    "spotify:sync": "node -e \"require('node-fetch').then(f => f.default('http://localhost:5173/api/sync-spotify-embeds').then(r => r.json()).then(console.log))\"",
+    "test": "node --test --test-reporter=spec \"tests/**/*.test.js\"",
+    "podcast:import": "node scripts/podcast.mjs import",
+    "podcast:build": "node scripts/podcast.mjs build",
+    "podcast:upload": "node scripts/podcast.mjs upload",
+    "podcast:check": "node scripts/podcast.mjs check"
   },
   "dependencies": {
     "@vercel/analytics": "^1.6.1",
@@ -46,12 +51,14 @@
     "@typescript-eslint/parser": "^6.21.0",
     "@vitejs/plugin-react": "^4.2.1",
     "autoprefixer": "^10.4.16",
+    "aws4fetch": "^1.0.20",
     "eslint": "^8.57.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-import-resolver-typescript": "^3.6.1",
     "eslint-plugin-react": "^7.33.2",
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.5",
+    "fast-xml-parser": "^5.12.1",
     "postcss": "^8.4.32",
     "prettier": "^3.2.4",
     "tailwindcss": "^3.4.0",

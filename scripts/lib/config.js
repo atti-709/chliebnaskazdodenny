@@ -116,6 +116,9 @@ export const notionConfig = {
 export const episodesConfig = {
   path: '/Users/atti/Library/CloudStorage/GoogleDrive-xzsiros@gmail.com/Shared drives/Chlieb náš každodenný/EPIZÓDY',
 
+  /** Finished recordings delivered in one flat folder, named YY_MM_DD_Title.wav */
+  flatPath: '/Users/atti/Library/CloudStorage/GoogleDrive-xzsiros@gmail.com/Shared drives/Chlieb náš každodenný/Chlebik FINAL',
+
   /**
    * @param {number|string} year - Four-digit year
    * @returns {string} Folder containing that year's episode folders
