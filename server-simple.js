@@ -14,6 +14,8 @@ import {
   findPageByDate,
   getNotionDatabases,
 } from './api/_utils.js'
+import { loadPodcast, withAudio } from './api/_podcast.js'
+import podcastFeedHandler from './api/podcast-feed.js'
 
 // Load environment variables
 dotenv.config({ path: '.env.local' })
@@ -27,7 +29,7 @@ const fetchAndConvertPage = async page => {
   // Fetch page content (blocks)
   const blocks = await fetchPageBlocks(page.id, NOTION_API_KEY)
 
-  return convertNotionPageToDevotional(page, blocks)
+  return withAudio(convertNotionPageToDevotional(page, blocks), loadPodcast())
 }
 
 /**
@@ -54,6 +56,11 @@ export function notionApiPlugin() {
       console.log('🔑 API Key:', NOTION_API_KEY ? 'Set' : 'MISSING')
 
       server.middlewares.use(async (req, res, next) => {
+        // Same as the rewrite in vercel.json
+        if (req.url.split('?')[0] === '/podcast/feed.xml') {
+          return podcastFeedHandler(req, res)
+        }
+
         if (!req.url.startsWith('/api/devotionals')) {
           return next()
         }

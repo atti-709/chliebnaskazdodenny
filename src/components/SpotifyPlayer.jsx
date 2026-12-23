@@ -1,4 +1,5 @@
 import { zonedTimeToUtc } from 'date-fns-tz'
+import AudioPlayer from './AudioPlayer'
 
 /**
  * Creates a Date object for 4 AM Prague time on a given date
@@ -16,16 +17,24 @@ function createPragueTime4AM(dateStr) {
 /**
  * PodcastPlayer component
  *
- * Generic podcast player that works with any embed URL:
+ * Plays the self-hosted recording when there is one. Otherwise falls back to a generic
+ * embedded player that works with any embed URL:
  * - RSS.com embed URLs (with theme customization)
  * - Podbean embed URLs
  * - Spotify embed URLs
  * - Any other podcast platform with iframe embed support
  *
+ * @param {{url: string, seconds: number, publishedAt: string}|null} audio - Self-hosted recording
+ * @param {string} title - Episode title
  * @param {string} embedUri - The embed URL for the player
  * @param {string} episodeDate - Episode date (YYYY-MM-DD) - player only shows if date is today or in the past
  */
-function PodcastPlayer({ embedUri, episodeDate }) {
+function PodcastPlayer({ audio, title, embedUri, episodeDate }) {
+  if (audio) {
+    if (Date.now() < Date.parse(audio.publishedAt)) return null
+    return <AudioPlayer key={audio.url} src={audio.url} seconds={audio.seconds} title={title} />
+  }
+
   if (!embedUri) return null
 
   // Only show player if episode is published (4 AM Prague time on episode date or later)

@@ -42,6 +42,42 @@ body {
   }
 }
 
+@layer components {
+  /* Seek bar of the audio player; --progress is set by the component */
+  .audio-seek {
+    @apply h-6 w-full cursor-pointer appearance-none bg-transparent;
+  }
+
+  .audio-seek:focus-visible {
+    @apply rounded outline outline-2 outline-offset-2 outline-chnk-dark;
+  }
+
+  .audio-seek::-webkit-slider-runnable-track {
+    @apply h-1.5 rounded-full;
+    background: linear-gradient(
+      to right,
+      theme('colors.chnk-dark') var(--progress),
+      rgb(51 46 33 / 0.2) var(--progress)
+    );
+  }
+
+  .audio-seek::-webkit-slider-thumb {
+    @apply -mt-[5px] h-4 w-4 appearance-none rounded-full bg-chnk-dark;
+  }
+
+  .audio-seek::-moz-range-track {
+    @apply h-1.5 rounded-full bg-chnk-dark/20;
+  }
+
+  .audio-seek::-moz-range-progress {
+    @apply h-1.5 rounded-full bg-chnk-dark;
+  }
+
+  .audio-seek::-moz-range-thumb {
+    @apply h-4 w-4 rounded-full border-0 bg-chnk-dark;
+  }
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;

@@ -14,6 +14,7 @@ import {
   findPageByDate,
   getNotionDatabases,
 } from './_utils.js'
+import { loadPodcast, withAudio } from './_podcast.js'
 
 export default async function handler(req, res) {
   // Enable CORS
@@ -51,10 +52,12 @@ export default async function handler(req, res) {
     return
   }
 
+  const podcast = loadPodcast()
+
   // Fetches blocks for a page and converts to devotional format
   const fetchAndConvertPage = async page => {
     const blocks = await fetchPageBlocks(page.id, NOTION_API_KEY)
-    return convertNotionPageToDevotional(page, blocks)
+    return withAudio(convertNotionPageToDevotional(page, blocks), podcast)
   }
 
   try {

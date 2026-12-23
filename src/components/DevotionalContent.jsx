@@ -91,7 +91,12 @@ function DevotionalContent({ devotional }) {
 
       {/* Podcast Player */}
       <div className="w-full">
-        <PodcastPlayer embedUri={devotional.spotifyEmbedUri} episodeDate={devotional.date} />
+        <PodcastPlayer
+          audio={devotional.audio}
+          title={devotional.title}
+          embedUri={devotional.spotifyEmbedUri}
+          episodeDate={devotional.date}
+        />
       </div>
 
       {/* Devotional Text */}
