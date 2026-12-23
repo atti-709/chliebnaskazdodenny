@@ -3,7 +3,7 @@
   "link": "https://www.chliebnaskazdodenny.sk/",
   "feedUrl": "https://www.chliebnaskazdodenny.sk/podcast/feed.xml",
   "coverUrl": "https://www.chliebnaskazdodenny.sk/podcast/cover.jpg",
-  "audioBaseUrl": null,
+  "audioBaseUrl": "https://audio.chliebnaskazdodenny.sk",
   "enclosurePrefix": null,
   "language": "sk",
   "author": "IN Network Slovakia",
