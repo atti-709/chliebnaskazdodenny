@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { execFile } from 'node:child_process'
+import { execFile, spawnSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -8,6 +8,12 @@ import path from 'node:path'
 import { after, before, describe, it } from 'node:test'
 import { promisify } from 'node:util'
 import { loadPodcast } from '../api/_podcast.js'
+import {
+  encodeEpisode,
+  getLoudnessFilter,
+  measureLoudness,
+  parseLoudness,
+} from '../scripts/lib/podcast/audio-files.js'
 import { checkAudioUrl, compareWithFeed, findMissingDates } from '../scripts/lib/podcast/checks.js'
 import { mapWithLimit } from '../scripts/lib/podcast/concurrency.js'
 import {
@@ -215,6 +221,48 @@ describe('checks', () => {
 
     const getUrl = () => 'https://audio.example.com/a.mp3'
     assert.match(compareWithFeed([item], [episode], { getUrl }).join(), /audio address/)
+  })
+})
+
+describe('loudness', () => {
+  it('reads the measured value', () => {
+    const log = 'M: -20.1 I: -25.0 LUFS\n Integrated loudness:\n    I:         -16.4 LUFS\n'
+    assert.equal(parseLoudness(log), -16.4)
+    assert.throws(() => parseLoudness('nothing'), /did not report/)
+  })
+
+  it('raises quiet and lowers loud recordings', () => {
+    assert.match(getLoudnessFilter(-48), /^volume=32\.0dB,alimiter/)
+    assert.match(getLoudnessFilter(-10.6), /^volume=-5\.4dB,alimiter/)
+  })
+
+  // The deployment runs these tests on a machine without ffmpeg
+  const hasFfmpeg = spawnSync('ffmpeg', ['-version']).status === 0
+  describe('of converted recordings', { skip: !hasFfmpeg && 'ffmpeg is not installed' }, () => {
+    let folder
+    before(() => (folder = mkdtempSync(path.join(tmpdir(), 'podcast-audio-'))))
+    after(() => rmSync(folder, { recursive: true }))
+
+    const convert = async (name, volume, layout) => {
+      const input = path.join(folder, `${name}.wav`)
+      const output = path.join(folder, `${name}.mp3`)
+      const source = `sine=frequency=1000:duration=5,volume=${volume},aformat=channel_layouts=${layout}`
+      const args = ['-v', 'error', '-f', 'lavfi', '-i', source, '-c:a', 'pcm_s24le', input]
+      await promisify(execFile)('ffmpeg', args)
+      await encodeEpisode(input, output, { title: name })
+      return measureLoudness(output)
+    }
+
+    it('is the same for quiet mono and loud stereo', async () => {
+      const [mono, stereo] = await Promise.all([
+        convert('mono', '-30dB', 'mono'),
+        convert('stereo', '14dB', 'stereo'),
+      ])
+      assert.ok(Math.abs(mono + 16) <= 1, `mono has ${mono} LUFS`)
+      assert.ok(Math.abs(stereo + 16) <= 1, `stereo has ${stereo} LUFS`)
+    })
+
+    it('rejects a silent recording', () => assert.rejects(convert('silent', '0', 'mono'), /silent/))
   })
 })
 

@@ -35,6 +35,9 @@ storage API, so it stays up when they are down.
 4. Commit `data/podcast/episodes.json` and deploy. **Upload before you deploy**, otherwise the
    feed would point to missing files.
 
+`podcast:build` gives every episode the same loudness (about -16 LUFS), so listeners don't have
+to adjust the volume from day to day. It warns if a recording could not be levelled.
+
 All commands can be repeated safely: they skip what is already done. Nothing is ever deleted
 from the storage. `podcast:check` also shows until which day episodes are recorded.
 
@@ -46,6 +49,7 @@ from the storage. `podcast:check` also shows until which day episodes are record
   over an M4A or MP3.
 - **New recording for a 2026 episode:** these came from RSS.com, so name the days explicitly:
   `npm run podcast:build -- --year 2026 --from 2026-07-01 --to 2026-07-31`.
+- **Convert unchanged recordings again**, for example after changing the encoding: add `--force`.
 
 ## One-time setup
 
