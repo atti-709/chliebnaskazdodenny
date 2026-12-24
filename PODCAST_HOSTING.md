@@ -7,7 +7,8 @@ The podcast is hosted by this project. There is no podcast platform in between:
 | RSS feed   | `https://www.chliebnaskazdodenny.sk/podcast/feed.xml` (`api/podcast-feed.js`) |
 | Episodes   | `data/podcast/episodes.json` (written by the scripts, committed)              |
 | Settings   | `data/podcast/show.json`                                                      |
-| MP3 files  | Object storage behind `audioBaseUrl`; a local copy is in `podcast-audio/`     |
+| MP3 files  | Cloudflare R2, at `audioBaseUrl`; a local copy is in `podcast-audio/`         |
+| DNS        | Cloudflare (the domain itself and its e-mail are at Websupport)               |
 | Web player | `src/components/AudioPlayer.jsx`                                              |
 
 Episodes are uploaded in advance. Each one appears in the feed and on the website at 04:00
@@ -53,43 +54,58 @@ from the storage. `podcast:check` also shows until which day episodes are record
 
 ## One-time setup
 
-### 1. Storage
+### 1. Storage and DNS
 
-Any storage with a public HTTPS address, byte ranges and an upload API works. Drivers exist for
-Bunny Storage and for S3-compatible storage.
+The audio is in **Cloudflare R2** and is served from `https://audio.chliebnaskazdodenny.sk`. The
+podcast has its own Cloudflare account. R2 is free up to 10 GB; 477 episodes take 1.6 GB.
 
-**Bunny** (about $1 a month, needs one DNS record):
+**DNS records are managed in Cloudflare.** Changing them at Websupport has no effect.
 
-1. Create a storage zone (HTTP API, main region Falkenstein) and connect a pull zone to it.
-2. In the pull zone's caching settings, turn on **Optimize for large object delivery**.
-   Without it, seeking fails for files that are not cached yet.
-3. Add the hostname `audio.chliebnaskazdodenny.sk` to the pull zone.
-4. At Websupport, add a `CNAME` record: name `audio`, value `<pull zone>.b-cdn.net`.
-5. Back in Bunny, press **Verify & Activate SSL** and turn on **Force SSL**.
-6. Add to `.env.local` (the password is on the storage zone's **Access** tab, it is not the
-   account API key):
+> **Keep every DNS record on "DNS only", except `audio`.** Cloudflare's proxy would break e-mail
+> apps (`imap`, `smtp`, `pop3`, `mail`) and does not belong in front of Vercel. When records are
+> imported, Cloudflare turns the proxy on by itself. The `audio` record belongs to the R2 bucket
+> and is managed in the bucket's settings.
 
-   ```bash
-   PODCAST_STORAGE=bunny
-   BUNNY_STORAGE_ZONE=<storage zone name>
-   BUNNY_STORAGE_PASSWORD=<storage zone password>
-   ```
-
-   Regions other than Falkenstein also need `BUNNY_STORAGE_ENDPOINT`, for example
-   `https://la.storage.bunnycdn.com`.
-
-**Cloudflare R2** (free at this size, but a custom domain requires moving the DNS of the whole
-domain to Cloudflare, including the e-mail records, with DNSSEC turned off first):
+To upload from another computer, create an R2 API token with **Object Read & Write** for the
+podcast bucket only, and add to `.env.local`:
 
 ```bash
 PODCAST_STORAGE=s3
 S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
-S3_BUCKET=<bucket>
+S3_BUCKET=chliebnaskazdodenny
 S3_ACCESS_KEY_ID=<key>
 S3_SECRET_ACCESS_KEY=<secret>
 ```
 
 The credentials are only needed on the computer that uploads. Do not add them to Vercel.
+
+#### Setting it up again
+
+1. Add the domain to Cloudflare (Free plan) and import the DNS records from the export of the old
+   provider. Set all of them to **DNS only** and compare the answers of both providers with `dig`.
+2. Turn off DNSSEC at the registrar. Wait until `dig DS chliebnaskazdodenny.sk` is empty, and
+   then at least as long as the record's TTL. Changing the nameservers earlier can make the domain
+   unreachable.
+3. Change the nameservers at the registrar and wait until Cloudflare shows the domain as active.
+4. Create the R2 bucket (Standard storage) and run `npm run podcast:upload`.
+5. Try the bucket with a temporary **custom domain** first. A new one returns errors 401, 403 and
+   522 for a minute or two.
+6. Delete the old `audio` DNS record. While it exists, Cloudflare refuses the custom domain (error
+   409). Then connect `audio.chliebnaskazdodenny.sk` right away and remove the temporary domain.
+
+#### Other storage
+
+Any storage with a public HTTPS address, byte ranges and an upload API works. Because the episode
+links use our own address, the files can move without changing the feed. There are drivers for
+S3-compatible storage and for **Bunny**, which costs about $1 a month and only needs a `CNAME`
+record for `audio`:
+
+1. Create a storage zone (HTTP API) and connect a pull zone to it, with **Optimize for large
+   object delivery** turned on. Without it, seeking fails for files that are not cached yet.
+2. Add the hostname to the pull zone, create the DNS record, then turn on SSL and **Force SSL**.
+3. Set `PODCAST_STORAGE=bunny`, `BUNNY_STORAGE_ZONE` and `BUNNY_STORAGE_PASSWORD` in `.env.local`.
+   The password is on the storage zone's **Access** tab; it is not the account API key. Regions
+   other than the default one also need `BUNNY_STORAGE_ENDPOINT`.
 
 ### 2. Turn it on
 
@@ -109,10 +125,10 @@ exists only here is **1 January 2027 at 04:00**. The switch belongs between the 
 
 Now, not on 31 December:
 
-- [ ] In RSS.com, choose a plan that keeps the podcast active and turn off **Copy Protection**.
+- [x] In RSS.com, choose a plan that keeps the podcast active and turn off **Copy Protection**.
       Free is enough for the redirect. Without a plan the redirect is not available, and
       nothing guarantees that the episodes until 31 December are released.
-- [ ] Finish the one-time setup above.
+- [x] Finish the one-time setup above.
 
 On 31 December, after 04:00:
 
