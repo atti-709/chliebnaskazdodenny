@@ -1,5 +1,6 @@
 import { NotionBlocksRenderer } from './NotionBlocksRenderer/index.tsx'
 import PodcastPlayer from './SpotifyPlayer'
+import ShareButton from './ShareButton'
 import { stripMarkdown, widenSpaces } from '../utils/text'
 import iconReading from '../assets/icon-reading.svg'
 import iconReadingEvening from '../assets/icon-reading-evening.svg'
@@ -123,6 +124,8 @@ function DevotionalContent({ devotional }) {
           </p>
         </div>
       )}
+
+      <ShareButton key={devotional.date} title={devotional.title} date={devotional.date} />
     </article>
   )
 }

@@ -1,11 +1,11 @@
 # Robots.txt for Chlieb náš každodenný
-# https://chliebnaskazdodenny.sk/
+# https://www.chliebnaskazdodenny.sk/
 
 User-agent: *
 Allow: /
 
 # Sitemap
-Sitemap: https://chliebnaskazdodenny.sk/sitemap.xml
+Sitemap: https://www.chliebnaskazdodenny.sk/sitemap.xml
 
 # Crawl delay (optional, be polite to servers)
 Crawl-delay: 1

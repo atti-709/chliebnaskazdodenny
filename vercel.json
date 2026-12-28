@@ -3,24 +3,30 @@
   "outputDirectory": "dist",
   "devCommand": "npm run dev",
   "installCommand": "npm install",
+  "trailingSlash": false,
   "functions": {
     "api/*.js": {
-      "includeFiles": "data/podcast/*.json"
+      "includeFiles": "{data/podcast/*.json,dist/index.html}"
     }
   },
-  "rewrites": [
+  "routes": [
     {
-      "source": "/podcast/feed.xml",
-      "destination": "/api/podcast-feed"
-    },
-    {
-      "source": "/api/:path*",
-      "destination": "/api/:path*"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "src": "^/$",
+      "has": [
+        { "type": "query", "key": "date" },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([Bb]ot|[Cc]rawler|[Ss]pider|externalhit|meta-external|WhatsApp|Viber|[Pp]review|[Ee]mbed|Cardyb|InspectionTool).*"
+        }
+      ],
+      "dest": "/api/page"
     }
+  ],
+  "rewrites": [
+    { "source": "/podcast/feed.xml", "destination": "/api/podcast-feed" },
+    { "source": "/kontakt", "destination": "/index.html" },
+    { "source": "/ochrana-sukromia", "destination": "/index.html" }
   ],
   "crons": []
 }
