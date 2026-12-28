@@ -118,62 +118,27 @@ While `audioBaseUrl` is `null`, the feed returns an error and the website keeps 
 embedded player. After step 4 the website plays our own files, and falls back to the embedded
 player on days that have no episode in the manifest.
 
-## Moving subscribers from RSS.com
+## The move from RSS.com
 
-RSS.com publishes the last episode it has on **31 December 2026 at 04:00**. The first one that
-exists only here is **1 January 2027 at 04:00**. The switch belongs between the two.
+The podcast moved on **28 December 2026**. The old feed address on RSS.com now answers with `301`
+and the address of our feed, so podcast apps take their subscribers along. Every episode that
+RSS.com had published kept its GUID.
 
-Now, not on 31 December:
+- **Keep the RSS.com account until the end of March 2027**, so that every app sees the redirect.
+  The Free plan is enough; without a plan the redirect stops working.
+- Check the redirect:
 
-- [x] In RSS.com, choose a plan that keeps the podcast active and turn off **Copy Protection**.
-      Free is enough for the redirect. Without a plan the redirect is not available, and
-      nothing guarantees that the episodes until 31 December are released.
-- [x] Finish the one-time setup above.
+  ```bash
+  curl -sI https://media.rss.com/chlieb-nas-kazdodenny/feed.xml
+  ```
 
-On 31 December, after 04:00:
-
-1. Copy the last episodes with their GUIDs. Until this is done, the check reports 24 to 31
-   December as missing. Afterwards it must report no problems and 365 old episodes:
-
-   ```bash
-   npm run podcast:import
-   npm run podcast:upload
-   npm run podcast:check -- --old-feed --audio
-   ```
-
-2. Commit `data/podcast/episodes.json`, deploy, then compare the live feed:
-
-   ```bash
-   npm run podcast:check -- --live-feed
-   ```
-
-3. In RSS.com, set the redirect to `https://www.chliebnaskazdodenny.sk/podcast/feed.xml`.
-4. Check that it answers with `301` and the new address:
-
-   ```bash
-   curl -sI https://media.rss.com/chlieb-nas-kazdodenny/feed.xml
-   ```
-
-5. Add the feed to `<head>` in `index.html`:
-
-   ```html
-   <link
-     rel="alternate"
-     type="application/rss+xml"
-     title="Chlieb náš každodenný"
-     href="/podcast/feed.xml"
-   />
-   ```
-
-Afterwards:
-
-- On 1 January, check that the new episode appears in Spotify, Apple Podcasts and Pocket Casts.
+- `https://itunes.apple.com/lookup?id=1865524479` shows which feed address Apple uses.
 - If an app does not follow the redirect, change the feed address in its dashboard
   (Apple Podcasts Connect, Spotify for Creators).
-- Keep the RSS.com account active for at least 90 days, so that every app sees the redirect.
-
-**If the switch is late:** upload the first January episodes to RSS.com by hand. Then run
-`podcast:import` before switching; it takes over the GUIDs RSS.com gave them.
+- To undo it, press **Cancel my redirect** in the podcast's settings on RSS.com. It only has the
+  episodes until 31 December 2026, so upload the newer ones there first.
+- `podcast:import` and `podcast:check -- --old-feed` read the old address, so they now reach our
+  own feed. They are not needed any more.
 
 ## Good to know
 
