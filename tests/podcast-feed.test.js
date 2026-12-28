@@ -105,9 +105,21 @@ describe('withAudio', () => {
   it('adds the recording of the day', () => {
     assert.deepEqual(withAudio(devotional, { show, episodes }).audio, {
       url: `${AUDIO_BASE_URL}/episodes/2027/2027-01-01-0a1b2c3d.mp3`,
+      countUrl: null,
       seconds: 200,
       publishedAt: '2027-01-01T03:00:00Z',
     })
+  })
+
+  it('counts plays at the same address as the feed, but not of local test files', () => {
+    const counted = { ...show, enclosurePrefix: 'https://stats.example/e/' }
+    const { audio } = withAudio(devotional, { show: counted, episodes })
+    const { enclosure } = parseXml(buildFeed(counted, episodes)).item[0]
+    assert.equal(audio.countUrl, enclosure['@url'])
+    assert.equal(audio.url, `${AUDIO_BASE_URL}/episodes/2027/2027-01-01-0a1b2c3d.mp3`)
+
+    const local = { ...counted, audioBaseUrl: 'http://localhost:5173/podcast-audio' }
+    assert.equal(withAudio(devotional, { show: local, episodes }).audio.countUrl, null)
   })
 
   it('returns null without a recording or before hosting is configured', () => {

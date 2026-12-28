@@ -25,11 +25,13 @@ const formatSpeed = speed => `${String(speed).replace('.', ',')}×`
  * Player for a self-hosted episode
  *
  * @param {string} src - MP3 URL
+ * @param {string|null} [countUrl] - Address of the stats service that counts this play
  * @param {number} seconds - Duration, shown before the file is loaded
  * @param {string} title - Episode title (lock screen, screen readers)
  */
-function AudioPlayer({ src, seconds, title }) {
+function AudioPlayer({ src, countUrl, seconds, title }) {
   const audioRef = useRef(null)
+  const isCountedRef = useRef(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isBuffering, setIsBuffering] = useState(false)
   const [hasError, setHasError] = useState(false)
@@ -62,6 +64,15 @@ function AudioPlayer({ src, seconds, title }) {
     const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]
     audioRef.current.playbackRate = next
     setSpeed(next)
+  }
+
+  // Playing through the stats service would be simpler, but when it answers with an error,
+  // Safari waits forever. This way a listener never notices a service that is down or blocked.
+  const countPlay = () => {
+    if (!countUrl || isCountedRef.current) return
+    isCountedRef.current = true
+    // It answers with a redirect to the file, which is playing already
+    fetch(countUrl, { redirect: 'manual' }).catch(() => {})
   }
 
   // Lock screen, headphones and car controls
@@ -116,7 +127,10 @@ function AudioPlayer({ src, seconds, title }) {
           setIsBuffering(false)
         }}
         onWaiting={() => setIsBuffering(true)}
-        onPlaying={() => setIsBuffering(false)}
+        onPlaying={() => {
+          setIsBuffering(false)
+          countPlay()
+        }}
         onTimeUpdate={event => setCurrentTime(event.currentTarget.currentTime)}
         onDurationChange={event => {
           const { duration: exact } = event.currentTarget

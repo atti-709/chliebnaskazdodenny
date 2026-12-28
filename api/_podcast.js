@@ -38,6 +38,28 @@ export const getAudioUrl = (show, episode) =>
   `${show.audioBaseUrl.replace(/\/+$/, '')}/${episode.audio.key}`
 
 /**
+ * Podcast stats services such as OP3 work by prefixing the audio URL without its scheme.
+ * They count the request and redirect to the file.
+ * @param {Object} show - Podcast settings
+ * @param {{audio: {key: string}}} episode - Episode
+ * @returns {string|null} URL that counts a download; null without `enclosurePrefix` and for
+ *   local test files (http)
+ */
+export function getCountUrl(show, episode) {
+  const url = getAudioUrl(show, episode)
+  if (!show.enclosurePrefix || !url.startsWith('https://')) return null
+  return show.enclosurePrefix + url.slice('https://'.length)
+}
+
+/**
+ * @param {Object} show - Podcast settings
+ * @param {{audio: {key: string}}} episode - Episode
+ * @returns {string} Audio URL for the feed, counted if possible
+ */
+export const getEnclosureUrl = (show, episode) =>
+  getCountUrl(show, episode) ?? getAudioUrl(show, episode)
+
+/**
  * @param {Array<Object>} episodes - All episodes
  * @param {number} now - Current time (ms since epoch)
  * @returns {Array<Object>} Episodes whose publish time has passed, newest first
@@ -64,7 +86,7 @@ export const getSecondsToNextEpisode = (episodes, now) =>
  * back to the embedded player.
  * @param {Object} devotional - From convertNotionPageToDevotional()
  * @param {{show: Object, episodes: Array<Object>}} podcast - From loadPodcast()
- * @returns {Object} Devotional with `audio: {url, seconds, publishedAt} | null`
+ * @returns {Object} Devotional with `audio: {url, countUrl, seconds, publishedAt} | null`
  */
 export function withAudio(devotional, { show, episodes }) {
   const episode = show.audioBaseUrl && episodes.find(({ date }) => date === devotional.date)
@@ -73,6 +95,7 @@ export function withAudio(devotional, { show, episodes }) {
     audio: episode
       ? {
           url: getAudioUrl(show, episode),
+          countUrl: getCountUrl(show, episode),
           seconds: episode.audio.seconds,
           publishedAt: episode.publishedAt,
         }
@@ -99,12 +122,6 @@ const cdata = html =>
   `<![CDATA[${html.replace(INVALID_XML_CHARS, '').replaceAll(']]>', ']]]]><![CDATA[>')}]]>`
 
 const element = (name, value) => `<${name}>${escapeXml(value)}</${name}>`
-
-/** Podcast stats services such as OP3 work by prefixing the audio URL without its scheme */
-export function getEnclosureUrl(show, episode) {
-  const url = getAudioUrl(show, episode)
-  return show.enclosurePrefix ? show.enclosurePrefix + url.replace(/^https:\/\//, '') : url
-}
 
 function buildItem(show, episode) {
   const enclosureUrl = getEnclosureUrl(show, episode)

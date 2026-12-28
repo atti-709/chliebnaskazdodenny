@@ -144,6 +144,7 @@ export interface NotionQueryResponse {
 // Self-hosted podcast episode
 export interface DevotionalAudio {
   url: string
+  countUrl: string | null // counts a play when requested, null: not counted
   seconds: number
   publishedAt: string // ISO date and time
 }
