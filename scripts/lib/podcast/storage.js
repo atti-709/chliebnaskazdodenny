@@ -1,10 +1,10 @@
 /**
- * Audio storage drivers. Each driver has:
+ * Audio storage with two functions:
  *   list(prefix)                    -> Map of key -> size in bytes
  *   put(key, body, {sha256, contentType})
  * There is deliberately no delete: published episodes must stay available.
  *
- * Pick one with PODCAST_STORAGE in .env.local (see PODCAST_HOSTING.md).
+ * The settings are in .env.local (see PODCAST_HOSTING.md).
  */
 
 import { AwsClient } from 'aws4fetch'
@@ -38,45 +38,6 @@ async function assertOk(response, action) {
   if (response.ok) return
   const details = (await response.text()).slice(0, 300)
   throw new Error(`${action} failed (${response.status}): ${details}`)
-}
-
-/**
- * Bunny Storage over its HTTP API
- * @param {Object} config
- * @param {string} config.zone - Storage zone name
- * @param {string} config.password - Storage zone password (not the account API key)
- * @param {string} [config.endpoint] - Regional endpoint, default is Falkenstein (EU)
- */
-export function createBunnyStorage({ zone, password, endpoint = 'https://storage.bunnycdn.com' }) {
-  const baseUrl = `${endpoint.replace(/\/+$/, '')}/${encodeURIComponent(zone)}`
-  const headers = { AccessKey: password }
-
-  return {
-    async list(prefix) {
-      const response = await withRetry(() =>
-        fetch(`${baseUrl}/${prefix}/`, { headers: { ...headers, Accept: 'application/json' } })
-      )
-      if (response.status === 404) return new Map()
-      await assertOk(response, `Listing ${prefix}`)
-      const entries = await response.json()
-      return new Map(
-        entries
-          .filter(entry => !entry.IsDirectory)
-          .map(entry => [`${prefix}/${entry.ObjectName}`, entry.Length])
-      )
-    },
-
-    async put(key, body, { sha256, contentType }) {
-      const response = await withRetry(() =>
-        fetch(`${baseUrl}/${key}`, {
-          method: 'PUT',
-          headers: { ...headers, 'Content-Type': contentType, Checksum: sha256.toUpperCase() },
-          body,
-        })
-      )
-      await assertOk(response, `Uploading ${key}`)
-    },
-  }
 }
 
 /**
@@ -138,33 +99,17 @@ export function createS3Storage({
   }
 }
 
-const REQUIRED_SETTINGS = {
-  bunny: ['BUNNY_STORAGE_ZONE', 'BUNNY_STORAGE_PASSWORD'],
-  s3: ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'],
-}
+const REQUIRED_SETTINGS = ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY']
 
 /**
- * Creates the storage driver configured in the environment
+ * Creates the storage configured in the environment
  * @param {Object} env - Environment variables
- * @returns {{list: Function, put: Function}} Storage driver
+ * @returns {{list: Function, put: Function}} Storage
  */
 export function createStorage(env) {
-  const driver = env.PODCAST_STORAGE
-  const required = REQUIRED_SETTINGS[driver]
-  if (!required) {
-    throw new Error('Set PODCAST_STORAGE=bunny or PODCAST_STORAGE=s3 in .env.local')
-  }
-  const missing = required.filter(name => !env[name])
+  const missing = REQUIRED_SETTINGS.filter(name => !env[name])
   if (missing.length > 0) {
     throw new Error(`Missing in .env.local: ${missing.join(', ')}`)
-  }
-
-  if (driver === 'bunny') {
-    return createBunnyStorage({
-      zone: env.BUNNY_STORAGE_ZONE,
-      password: env.BUNNY_STORAGE_PASSWORD,
-      endpoint: env.BUNNY_STORAGE_ENDPOINT || undefined,
-    })
   }
   return createS3Storage({
     endpoint: env.S3_ENDPOINT,

@@ -70,7 +70,6 @@ To upload from another computer, create an R2 API token with **Object Read & Wri
 podcast bucket only, and add to `.env.local`:
 
 ```bash
-PODCAST_STORAGE=s3
 S3_ENDPOINT=https://<account id>.r2.cloudflarestorage.com
 S3_BUCKET=chliebnaskazdodenny
 S3_ACCESS_KEY_ID=<key>
@@ -95,17 +94,9 @@ The credentials are only needed on the computer that uploads. Do not add them to
 
 #### Other storage
 
-Any storage with a public HTTPS address, byte ranges and an upload API works. Because the episode
-links use our own address, the files can move without changing the feed. There are drivers for
-S3-compatible storage and for **Bunny**, which costs about $1 a month and only needs a `CNAME`
-record for `audio`:
-
-1. Create a storage zone (HTTP API) and connect a pull zone to it, with **Optimize for large
-   object delivery** turned on. Without it, seeking fails for files that are not cached yet.
-2. Add the hostname to the pull zone, create the DNS record, then turn on SSL and **Force SSL**.
-3. Set `PODCAST_STORAGE=bunny`, `BUNNY_STORAGE_ZONE` and `BUNNY_STORAGE_PASSWORD` in `.env.local`.
-   The password is on the storage zone's **Access** tab; it is not the account API key. Regions
-   other than the default one also need `BUNNY_STORAGE_ENDPOINT`.
+Any S3-compatible storage with a public HTTPS address and byte ranges works. Change the `S3_*`
+settings in `.env.local`, and add `S3_REGION` if the storage needs one. Because the episode links
+use our own address, the files can move without changing the feed.
 
 ### 2. Turn it on
 
@@ -153,4 +144,4 @@ RSS.com had published kept its GUID.
     both.
 - To try the player with local files:
   `PODCAST_AUDIO_BASE_URL=http://localhost:5173/podcast-audio npm run dev`
-- `npm test` covers the feed, the manifest rules, the importer and the storage drivers.
+- `npm test` covers the feed, the manifest rules, the importer and the upload.

@@ -285,15 +285,7 @@ describe('mapWithLimit', () => {
   })
 })
 
-describe('storage configuration', () => {
-  it('explains what is missing', () => {
-    assert.throws(() => createStorage({}), /PODCAST_STORAGE/)
-    assert.throws(() => createStorage({ PODCAST_STORAGE: 'bunny' }), /BUNNY_STORAGE_ZONE/)
-    assert.throws(() => createStorage({ PODCAST_STORAGE: 's3', S3_BUCKET: 'x' }), /S3_ENDPOINT/)
-  })
-})
-
-describe('Bunny storage', () => {
+describe('storage', () => {
   const files = new Map()
   let server
   let storage
@@ -301,53 +293,72 @@ describe('Bunny storage', () => {
 
   before(async () => {
     server = createServer(async (req, res) => {
-      if (req.headers.accesskey !== 'secret') return res.writeHead(401).end('no')
+      const { pathname, searchParams } = new URL(req.url, 'http://localhost')
+      if (!req.headers.authorization?.includes('Credential=key/')) {
+        return res.writeHead(403).end('no')
+      }
       if (failures-- > 0) return res.writeHead(429).end('slow down')
       if (req.method === 'PUT') {
-        const chunks = await req.toArray()
-        const body = Buffer.concat(chunks)
-        const checksum = createHash('sha256').update(body).digest('hex').toUpperCase()
-        if (req.headers.checksum !== checksum) return res.writeHead(400).end('checksum')
-        files.set(req.url, body)
-        return res.writeHead(201).end()
+        const body = Buffer.concat(await req.toArray())
+        const checksum = createHash('sha256').update(body).digest('hex')
+        if (req.headers['x-amz-content-sha256'] !== checksum) {
+          return res.writeHead(400).end('checksum')
+        }
+        files.set(pathname.replace('/bucket/', ''), body)
+        return res.writeHead(200).end()
       }
-      const entries = [...files]
-        .filter(([url]) => url.startsWith(req.url))
-        .map(([url, body]) => ({
-          ObjectName: url.slice(req.url.length),
-          Length: body.length,
-          IsDirectory: false,
-        }))
-      const folder = { ObjectName: 'folder', Length: 0, IsDirectory: true }
-      res.end(JSON.stringify([folder, ...entries]))
+      // One file per page
+      const keys = [...files.keys()].filter(key => key.startsWith(searchParams.get('prefix')))
+      const page = Number(searchParams.get('continuation-token'))
+      const contents = keys
+        .slice(page, page + 1)
+        .map(key => `<Contents><Key>${key}</Key><Size>${files.get(key).length}</Size></Contents>`)
+      res.end(
+        `<ListBucketResult>${contents}<IsTruncated>${page + 1 < keys.length}</IsTruncated>` +
+          `<NextContinuationToken>${page + 1}</NextContinuationToken></ListBucketResult>`
+      )
     })
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-    const endpoint = `http://127.0.0.1:${server.address().port}`
     storage = createStorage({
-      PODCAST_STORAGE: 'bunny',
-      BUNNY_STORAGE_ENDPOINT: endpoint,
-      BUNNY_STORAGE_ZONE: 'zone',
-      BUNNY_STORAGE_PASSWORD: 'secret',
+      S3_ENDPOINT: `http://127.0.0.1:${server.address().port}`,
+      S3_BUCKET: 'bucket',
+      S3_ACCESS_KEY_ID: 'key',
+      S3_SECRET_ACCESS_KEY: 'secret',
     })
   })
   after(() => server.close())
 
-  it('uploads with a checksum, retries when throttled and lists files', async () => {
-    const body = Buffer.from('mp3')
-    const sha256 = createHash('sha256').update(body).digest('hex')
+  it('explains which settings are missing', () => {
+    assert.throws(
+      () => createStorage({ S3_BUCKET: 'bucket' }),
+      /: S3_ENDPOINT, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY$/
+    )
+  })
+
+  it('uploads with a checksum, retries when throttled and lists all pages', async () => {
+    const upload = (key, content) =>
+      storage.put(key, Buffer.from(content), {
+        sha256: createHash('sha256').update(content).digest('hex'),
+        contentType: 'audio/mpeg',
+      })
     failures = 1
-    await storage.put('episodes/2027/a.mp3', body, { sha256, contentType: 'audio/mpeg' })
-    assert.deepEqual([...files.keys()], ['/zone/episodes/2027/a.mp3'])
-    assert.deepEqual([...(await storage.list('episodes/2027'))], [['episodes/2027/a.mp3', 3]])
+    await upload('episodes/2026/a.mp3', 'old')
+    await upload('episodes/2027/a.mp3', 'mp3')
+    await upload('episodes/2027/b.mp3', 'longer')
+    assert.deepEqual(Object.fromEntries(await storage.list('episodes/2027')), {
+      'episodes/2027/a.mp3': 3,
+      'episodes/2027/b.mp3': 6,
+    })
+    assert.equal((await storage.list('episodes/2028')).size, 0)
   })
 
   it('reports a rejected upload', async () => {
     await assert.rejects(
-      storage.put('episodes/2027/b.mp3', Buffer.from('x'), {
+      storage.put('episodes/2027/c.mp3', Buffer.from('x'), {
         sha256: '00',
         contentType: 'audio/mpeg',
       }),
-      /Uploading episodes\/2027\/b\.mp3 failed \(400\): checksum/
+      /Uploading episodes\/2027\/c\.mp3 failed \(400\): checksum/
     )
   })
 })
