@@ -1,59 +1,26 @@
 import { useEffect } from 'react'
-import { format } from 'date-fns'
-
-const BASE_URL = 'https://chliebnaskazdodenny.sk'
-const SITE_TITLE = 'Chlieb náš každodenný'
+import { SITE_TITLE, SITE_URL } from '../utils/constants'
 
 /**
- * Updates meta tags dynamically for better SEO and social sharing
- * Keeps title and description stable, only updates URL-related tags
+ * Sets the title and the address of a page in the browser. Link previews do not run JavaScript,
+ * they get the same information from api/page.js.
  * @param {Object} options - Configuration options
- * @param {Date} options.currentDate - The current date being displayed
- * @param {Object} options.devotional - The devotional data (optional)
- */
-export function useMetaTags({ currentDate, devotional }) {
-  useEffect(() => {
-    const isoDate = format(currentDate, 'yyyy-MM-dd')
-    const url = `${BASE_URL}/?date=${isoDate}`
-
-    // Keep title and description stable
-    document.title = SITE_TITLE
-
-    // Update URL-related meta tags only
-    updateUrlTags(url)
-
-    // Add article-specific meta tags if we have a devotional
-    if (devotional) {
-      updateMetaTag('og:type', 'article', 'property')
-      updateMetaTag('article:published_time', isoDate, 'property')
-      updateMetaTag('article:section', 'Duchovné zamyslenia', 'property')
-    } else {
-      updateMetaTag('og:type', 'website', 'property')
-    }
-  }, [currentDate, devotional])
-}
-
-/**
- * Sets the title and the address of a page without a devotional
- * @param {Object} options - Configuration options
- * @param {string} options.title - Page title, shown before the name of the site
- * @param {string} options.path - Path of the page, e.g. /kontakt
+ * @param {string|null} [options.title] - Page title, shown before the name of the website; null
+ *   shows only the name, undefined keeps the current title (while a text is loading)
+ * @param {string} options.path - Address of the page without the domain, e.g. /kontakt
  */
 export function usePageMeta({ title, path }) {
   useEffect(() => {
-    document.title = `${title} – ${SITE_TITLE}`
-    updateUrlTags(`${BASE_URL}${path}`)
-  }, [title, path])
-}
+    if (title === undefined) return
+    document.title = title ? `${title} – ${SITE_TITLE}` : SITE_TITLE
+  }, [title])
 
-/**
- * Updates the canonical URL and the URL-related meta tags
- * @param {string} url - Absolute URL of the page
- */
-function updateUrlTags(url) {
-  updateMetaTag('og:url', url, 'property')
-  updateMetaTag('twitter:url', url, 'property')
-  updateLinkTag('canonical', url)
+  useEffect(() => {
+    const url = SITE_URL + path
+    updateMetaTag('og:url', url, 'property')
+    updateMetaTag('twitter:url', url, 'property')
+    updateLinkTag('canonical', url)
+  }, [path])
 }
 
 /**
@@ -90,5 +57,3 @@ function updateLinkTag(rel, href) {
 
   element.setAttribute('href', href)
 }
-
-export default useMetaTags

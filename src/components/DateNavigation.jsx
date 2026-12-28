@@ -8,6 +8,7 @@ function DateNavigation({
   onPreviousDay,
   onNextDay,
   onToggleDatePicker,
+  isDatePickerOpen,
   hasPreviousDate,
   hasNextDate,
   episodeNumber,
@@ -41,7 +42,7 @@ function DateNavigation({
             className={`p-1 smooth-transition ${
               hasPreviousDate ? 'cursor-pointer opacity-100' : 'opacity-30 cursor-not-allowed'
             }`}
-            aria-label="Previous day"
+            aria-label="Predchádzajúci deň"
           >
             <svg
               className="w-[14px] h-[18px] md:w-[18px] md:h-[24px] rotate-180"
@@ -58,6 +59,8 @@ function DateNavigation({
           <button
             onClick={onToggleDatePicker}
             data-datepicker-toggle
+            aria-label={`${format(currentDate, 'd. MMMM yyyy', { locale: sk })}, vybrať iný deň`}
+            aria-expanded={isDatePickerOpen}
             className="font-body text-sm md:text-base text-chnk-neutral text-center smooth-transition hover:opacity-80 cursor-pointer"
           >
             {format(currentDate, 'd. MMMM', { locale: sk })}
@@ -69,7 +72,7 @@ function DateNavigation({
             className={`p-1 smooth-transition ${
               hasNextDate ? 'cursor-pointer opacity-100' : 'opacity-30 cursor-not-allowed'
             }`}
-            aria-label="Next day"
+            aria-label="Nasledujúci deň"
           >
             <svg
               className="w-[14px] h-[18px] md:w-[18px] md:h-[24px]"

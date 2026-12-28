@@ -5,16 +5,15 @@ import Footer from './Footer'
 import logoHeader from '../assets/logo-header.svg'
 
 /**
- * Layout of the pages without a devotional (contact, privacy)
+ * Layout of the pages without a devotional (contact, privacy, not found)
  *
  * @param {string} title - Heading, also shown in the browser tab
- * @param {string} path - Address of the page, e.g. /kontakt
  */
-function InfoPage({ title, path, children }) {
-  const { hash, key } = useLocation()
+function InfoPage({ title, children }) {
+  const { pathname, hash, key } = useLocation()
   const navigationType = useNavigationType()
 
-  usePageMeta({ title, path })
+  usePageMeta({ title, path: pathname })
 
   // A link to another page keeps the scroll position, so without this the page would open at its
   // end after a click in the footer. When going back, the browser restores the position itself.
@@ -33,7 +32,7 @@ function InfoPage({ title, path, children }) {
       <header className="sticky top-0 z-50">
         <div className="bg-chnk-dark flex items-center justify-between px-3 py-3 md:px-[30px] md:py-[16px]">
           <a href="/" className="h-[28px] md:h-[40px] shrink-0">
-            <img alt="ChNK Logo" className="h-full w-auto" src={logoHeader} />
+            <img alt="Úvodná stránka" className="h-full w-auto" src={logoHeader} />
           </a>
           <a
             href="/"

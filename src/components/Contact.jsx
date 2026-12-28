@@ -3,13 +3,13 @@ import qrDonate from '../assets/qr-donate.png'
 
 function Contact() {
   return (
-    <InfoPage title="Kontakt" path="/kontakt">
+    <InfoPage title="Kontakt">
       <div id="podporte-nas" className="scroll-mt-20">
         <h2 className="text-xl font-display font-bold text-chnk-dark mb-4">Podporte nás</h2>
         <div className="space-y-4 text-chnk-dark font-body">
           <p>
             Naša nezisková organizácia je plne prevádzkovaná z dobrovoľných darov a príspevkov
-            jednotlivcom, či organizácií. Môžete podporiť našu činnosť zaslaním finančného daru na
+            jednotlivcov či organizácií. Môžete podporiť našu činnosť zaslaním finančného daru na
             účet:
           </p>
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">

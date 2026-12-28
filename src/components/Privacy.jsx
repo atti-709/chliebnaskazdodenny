@@ -13,7 +13,7 @@ const EMAIL = 'innetwork.sk@gmail.com'
  */
 function Privacy() {
   return (
-    <InfoPage title="Ochrana súkromia" path="/ochrana-sukromia">
+    <InfoPage title="Ochrana súkromia">
       <p className="text-chnk-dark font-body leading-relaxed">
         Na tomto webe sa nemusíte registrovať, nepoužívame cookies a nezobrazujeme reklamu. Niektoré
         údaje sa však pri návšteve webu a počúvaní podcastu spracúvajú automaticky. Tu sa dočítate,

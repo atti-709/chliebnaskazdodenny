@@ -12,7 +12,8 @@ function Header({
   onNextDay,
   onDateSelect,
   onToggleDatePicker,
-  availableDates,
+  onCloseDatePicker,
+  isDateAvailable,
   hasPreviousDate,
   hasNextDate,
   episodeNumber,
@@ -47,7 +48,7 @@ function Header({
       {/* Dark brown header bar */}
       <div className="bg-chnk-dark flex items-center justify-between px-3 py-3 md:px-[30px] md:py-[16px]">
         <a href="/" className="h-[28px] md:h-[40px] shrink-0">
-          <img alt="ChNK Logo" className="h-full w-auto" src={logoHeader} />
+          <img alt="Úvodná stránka" className="h-full w-auto" src={logoHeader} />
         </a>
         <a href="/" className="font-display font-bold text-base md:text-2xl text-chnk-primary text-center leading-tight no-underline">
           Chlieb náš každodenný
@@ -63,6 +64,7 @@ function Header({
           onPreviousDay={onPreviousDay}
           onNextDay={onNextDay}
           onToggleDatePicker={onToggleDatePicker}
+          isDatePickerOpen={showDatePicker}
           hasPreviousDate={hasPreviousDate}
           hasNextDate={hasNextDate}
           episodeNumber={episodeNumber}
@@ -73,9 +75,9 @@ function Header({
             currentDate={currentDate}
             today={today}
             onDateSelect={onDateSelect}
-            onClose={onToggleDatePicker}
+            onClose={onCloseDatePicker}
             isClosing={isClosing}
-            availableDates={availableDates}
+            isDateAvailable={isDateAvailable}
           />
         )}
       </div>
