@@ -13,7 +13,7 @@ import { parseFeed } from '../scripts/lib/podcast/rss-import.js'
 
 const AUDIO_BASE_URL = 'https://audio.example.com'
 
-const show = { ...loadPodcast({}).show, audioBaseUrl: AUDIO_BASE_URL }
+const show = { ...loadPodcast({}).show, audioBaseUrl: AUDIO_BASE_URL, enclosurePrefix: null }
 
 const createEpisode = (date, episode, overrides = {}) => ({
   date,

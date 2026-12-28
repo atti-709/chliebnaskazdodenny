@@ -144,8 +144,10 @@ RSS.com had published kept its GUID.
 
 - `podcast:locked` is `yes` in the feed, which tells other platforms not to import the podcast.
   Change it in `api/_podcast.js` before moving to another host.
-- Download statistics: set `enclosurePrefix` in `show.json` to `https://op3.dev/e/` to count
-  downloads with [OP3](https://op3.dev). Its statistics are public.
+- Download statistics: podcast apps get the audio through [OP3](https://op3.dev), which counts the
+  downloads. The numbers are public, at
+  `https://op3.dev/show/5f923c46-2bdc-58eb-a65c-9ce6769532ec`. Plays on the website are not
+  counted. If OP3 causes trouble, set `enclosurePrefix` in `show.json` to `null` and deploy.
 - To try the player with local files:
   `PODCAST_AUDIO_BASE_URL=http://localhost:5173/podcast-audio npm run dev`
 - `npm test` covers the feed, the manifest rules, the importer and the storage drivers.
