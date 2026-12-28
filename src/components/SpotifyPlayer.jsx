@@ -24,14 +24,13 @@ function createPragueTime4AM(dateStr) {
  * - Spotify embed URLs
  * - Any other podcast platform with iframe embed support
  *
- * @param {{url: string, countUrl: string|null, seconds: number, publishedAt: string}|null} audio - Self-hosted recording
+ * @param {{url: string, countUrl: string|null, seconds: number}|null} audio - Self-hosted recording, null before it is published
  * @param {string} title - Episode title
  * @param {string} embedUri - The embed URL for the player
  * @param {string} episodeDate - Episode date (YYYY-MM-DD) - player only shows if date is today or in the past
  */
 function PodcastPlayer({ audio, title, embedUri, episodeDate }) {
   if (audio) {
-    if (Date.now() < Date.parse(audio.publishedAt)) return null
     return (
       <AudioPlayer
         key={audio.url}
@@ -97,7 +96,7 @@ function PodcastPlayer({ audio, title, embedUri, episodeDate }) {
         loading="lazy"
         scrolling="no"
         className="shadow-md"
-        title="Podcast Episode Player"
+        title="Prehrávač podcastu"
       ></iframe>
     </div>
   )

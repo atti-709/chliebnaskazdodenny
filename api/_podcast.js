@@ -82,14 +82,17 @@ export const getSecondsToNextEpisode = (episodes, now) =>
 
 /**
  * Adds the self-hosted recording to a devotional. `audio` is null when there is no
- * recording for that day or hosting is not configured yet; the website then falls
- * back to the embedded player.
+ * recording for that day, when it is not published yet or when hosting is not
+ * configured; the website then falls back to the embedded player.
  * @param {Object} devotional - From convertNotionPageToDevotional()
  * @param {{show: Object, episodes: Array<Object>}} podcast - From loadPodcast()
- * @returns {Object} Devotional with `audio: {url, countUrl, seconds, publishedAt} | null`
+ * @param {number} now - Current time (ms since epoch)
+ * @returns {Object} Devotional with `audio: {url, countUrl, seconds} | null`
  */
-export function withAudio(devotional, { show, episodes }) {
-  const episode = show.audioBaseUrl && episodes.find(({ date }) => date === devotional.date)
+export function withAudio(devotional, { show, episodes }, now) {
+  const episode =
+    show.audioBaseUrl &&
+    getPublishedEpisodes(episodes, now).find(({ date }) => date === devotional.date)
   return {
     ...devotional,
     audio: episode
@@ -97,7 +100,6 @@ export function withAudio(devotional, { show, episodes }) {
           url: getAudioUrl(show, episode),
           countUrl: getCountUrl(show, episode),
           seconds: episode.audio.seconds,
-          publishedAt: episode.publishedAt,
         }
       : null,
   }
@@ -113,7 +115,11 @@ const XML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'
 // eslint-disable-next-line no-control-regex
 const INVALID_XML_CHARS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g
 
-const escapeXml = value =>
+/**
+ * @param {*} value - Text
+ * @returns {string} Text for XML and HTML, also for attribute values
+ */
+export const escapeXml = value =>
   String(value)
     .replace(INVALID_XML_CHARS, '')
     .replace(/[&<>"']/g, char => XML_ENTITIES[char])

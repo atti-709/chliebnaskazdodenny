@@ -10,6 +10,7 @@ import {
 } from '../api/_podcast.js'
 import handler from '../api/podcast-feed.js'
 import { parseFeed } from '../scripts/lib/podcast/rss-import.js'
+import { createResponse } from './helpers/response.js'
 
 const AUDIO_BASE_URL = 'https://audio.example.com'
 
@@ -101,44 +102,41 @@ describe('buildFeed', () => {
 
 describe('withAudio', () => {
   const devotional = { date: '2027-01-01', title: 'Epizóda 1' }
+  const release = Date.parse('2027-01-01T03:00:00Z')
 
   it('adds the recording of the day', () => {
-    assert.deepEqual(withAudio(devotional, { show, episodes }).audio, {
+    assert.deepEqual(withAudio(devotional, { show, episodes }, release).audio, {
       url: `${AUDIO_BASE_URL}/episodes/2027/2027-01-01-0a1b2c3d.mp3`,
       countUrl: null,
       seconds: 200,
-      publishedAt: '2027-01-01T03:00:00Z',
     })
+  })
+
+  it('does not reveal the recording before its publish time', () => {
+    assert.equal(withAudio(devotional, { show, episodes }, release - 1).audio, null)
   })
 
   it('counts plays at the same address as the feed, but not of local test files', () => {
     const counted = { ...show, enclosurePrefix: 'https://stats.example/e/' }
-    const { audio } = withAudio(devotional, { show: counted, episodes })
+    const { audio } = withAudio(devotional, { show: counted, episodes }, release)
     const { enclosure } = parseXml(buildFeed(counted, episodes)).item[0]
     assert.equal(audio.countUrl, enclosure['@url'])
     assert.equal(audio.url, `${AUDIO_BASE_URL}/episodes/2027/2027-01-01-0a1b2c3d.mp3`)
 
     const local = { ...counted, audioBaseUrl: 'http://localhost:5173/podcast-audio' }
-    assert.equal(withAudio(devotional, { show: local, episodes }).audio.countUrl, null)
+    assert.equal(withAudio(devotional, { show: local, episodes }, release).audio.countUrl, null)
   })
 
   it('returns null without a recording or before hosting is configured', () => {
-    assert.equal(withAudio({ date: '2030-01-01' }, { show, episodes }).audio, null)
+    assert.equal(withAudio({ date: '2030-01-01' }, { show, episodes }, Infinity).audio, null)
     const unconfigured = { ...show, audioBaseUrl: null }
-    assert.equal(withAudio(devotional, { show: unconfigured, episodes }).audio, null)
+    assert.equal(withAudio(devotional, { show: unconfigured, episodes }, release).audio, null)
   })
 })
 
 describe('GET /podcast/feed.xml', () => {
   const request = ({ method = 'GET', headers = {}, audioBaseUrl = AUDIO_BASE_URL } = {}) => {
-    const response = { statusCode: null, headers: {}, body: undefined }
-    const res = {
-      set statusCode(value) {
-        response.statusCode = value
-      },
-      setHeader: (name, value) => (response.headers[name.toLowerCase()] = value),
-      end: body => (response.body = body),
-    }
+    const { res, response } = createResponse()
     process.env.PODCAST_AUDIO_BASE_URL = audioBaseUrl
     try {
       handler({ method, headers }, res)

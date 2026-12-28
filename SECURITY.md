@@ -144,15 +144,18 @@ const errorMessage = process.env.NODE_ENV === 'development'
 
 **Implemented**:
 ```javascript
-// Individual devotionals: 1 hour cache
-res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate')
+// Individual devotionals: 1 hour, or until the recording of the day is published
+res.setHeader('Cache-Control', getCacheControl(3600, secondsToRecording))
 
-// Lists: 30 minutes cache
-res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate')
+// Lists: 30 minutes
+res.setHeader('Cache-Control', getCacheControl(1800))
 
-// Dates: 1 hour cache
-res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate')
+// Dates: 1 hour
+res.setHeader('Cache-Control', getCacheControl(3600))
 ```
+
+After that time, the CDN still answers with its old copy: for a day while it loads a new one, and
+for a week when Notion does not answer. Errors are never cached.
 
 **Benefits**:
 - ✅ Reduces API calls to Notion
@@ -197,13 +200,23 @@ if (!NOTION_API_KEY || databases.length === 0) {
 
 ## API Endpoint Security
 
+### Unpublished Content
+
+Notion contains the texts of the whole year, and anybody can call the API. It therefore leaves out
+
+- every day more than a week ahead (`getLastPublicDate` in `api/_utils.js`),
+- recordings before their publish time (`withAudio` in `api/_podcast.js`),
+- everything the website does not show, such as the author of a block or the link to Notion.
+
+`VITE_DEBUG=1` in `.env.local` shows all days on your own computer. Never set it to `1` at Vercel.
+
 ### `/api/devotionals?action=getByDate&date=YYYY-MM-DD`
 
 **Validation**:
 - ✅ Date format must be YYYY-MM-DD
 - ✅ Only GET method allowed
-- ✅ Returns 404 if not found
-- ✅ Cached for 1 hour
+- ✅ Returns 404 if not found or not public yet
+- ✅ Cached for 1 hour at most
 
 **Example**:
 ```bash
@@ -233,6 +246,16 @@ GET /api/devotionals?action=getAll&limit=50
 ```bash
 GET /api/devotionals?action=getDates
 ```
+
+### `/?date=YYYY-MM-DD` for link previews and search engines
+
+Robots, recognised by their user agent, get the page from `api/page.js` with the title and the
+quote of that day (see `routes` in `vercel.json`). Everybody else gets the static page.
+
+**Validation**:
+- ✅ Same limit as above: other days get the general page
+- ✅ Texts from Notion are escaped before they are put into the HTML
+- ✅ Returns 503 when Notion does not answer, so search engines come back later
 
 ## Notion Integration Security
 

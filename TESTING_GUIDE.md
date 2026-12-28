@@ -121,6 +121,9 @@ GET /api/devotionals?action=getAll&limit=100
 GET /api/devotionals?action=getDates
 ```
 
+Days more than a week ahead are not public: they are missing in the lists, and asking for one
+returns 404. `VITE_DEBUG=1` in `.env.local` shows them on your own computer.
+
 ## Debugging Tips
 
 ### Enable Verbose Logging

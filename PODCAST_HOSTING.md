@@ -66,6 +66,15 @@ podcast has its own Cloudflare account. R2 is free up to 10 GB; 477 episodes tak
 > imported, Cloudflare turns the proxy on by itself. The `audio` record belongs to the R2 bucket
 > and is managed in the bucket's settings.
 
+**DNSSEC** protects the domain against forged DNS answers. It was turned on in Cloudflare on
+28 December 2026 (**DNS → Settings**). The .sk registry reads the key from Cloudflare and adds the
+DS record by itself after three days, so nothing has to be entered at Websupport. The protection
+works once `dig +short DS chliebnaskazdodenny.sk` returns a record.
+
+**E-mail:** nobody sends e-mail from this domain, and the SPF and DMARC records (`_dmarc`) ask other
+mail servers to refuse messages that pretend to come from it. Before somebody uses a mailbox at this
+domain, turn on DKIM at Websupport and send test messages, otherwise some of them will be refused.
+
 To upload from another computer, create an R2 API token with **Object Read & Write** for the
 podcast bucket only, and add to `.env.local`:
 
@@ -84,13 +93,15 @@ The credentials are only needed on the computer that uploads. Do not add them to
    provider. Set all of them to **DNS only** and compare the answers of both providers with `dig`.
 2. Turn off DNSSEC at the registrar. Wait until `dig DS chliebnaskazdodenny.sk` is empty, and
    then at least as long as the record's TTL. Changing the nameservers earlier can make the domain
-   unreachable.
+   unreachable. Then turn DNSSEC off at the old DNS provider too: while that provider publishes its
+   key, the .sk registry adds the DS record again after three days.
 3. Change the nameservers at the registrar and wait until Cloudflare shows the domain as active.
 4. Create the R2 bucket (Standard storage) and run `npm run podcast:upload`.
 5. Try the bucket with a temporary **custom domain** first. A new one returns errors 401, 403 and
    522 for a minute or two.
 6. Delete the old `audio` DNS record. While it exists, Cloudflare refuses the custom domain (error
    409). Then connect `audio.chliebnaskazdodenny.sk` right away and remove the temporary domain.
+7. When the website, the feed and e-mail work, turn DNSSEC on in Cloudflare (**DNS → Settings**).
 
 #### Other storage
 
@@ -142,6 +153,9 @@ RSS.com had published kept its GUID.
     starts playing, so it does not depend on OP3.
   - If OP3 causes trouble, set `enclosurePrefix` in `show.json` to `null` and deploy. This turns off
     both.
+- The privacy notice of the website (`src/components/Privacy.jsx`) names the services that get data
+  about visitors and listeners. Update it when they change, and before a day uses the embedded
+  player again: that one sends data to its own platform.
 - To try the player with local files:
   `PODCAST_AUDIO_BASE_URL=http://localhost:5173/podcast-audio npm run dev`
 - `npm test` covers the feed, the manifest rules, the importer and the upload.

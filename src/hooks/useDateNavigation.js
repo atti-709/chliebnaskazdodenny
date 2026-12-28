@@ -1,157 +1,47 @@
-import { useState, useEffect, useRef } from 'react'
-import { addDays, subDays, parseISO, startOfDay, format, isValid, differenceInCalendarDays } from 'date-fns'
+import { useMemo, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { addDays, parseISO, startOfDay, subDays } from 'date-fns'
+import { findClosestDate, getDateFromSearch, getDayPath, toDateString } from '../utils/dates'
 
 /**
- * Get initial date from URL or use today
+ * Which day is shown. It depends on the address: the plain address of the home page is today,
+ * every other day has its date in the address.
+ * @param {Set<string>} availableDates - Dates (YYYY-MM-DD), empty while they are not known
  */
-function getInitialDate() {
-  const params = new URLSearchParams(window.location.search)
-  const dateParam = params.get('date')
-  
-  if (dateParam) {
-    try {
-      const parsedDate = parseISO(dateParam)
-      if (isValid(parsedDate)) {
-        return startOfDay(parsedDate)
-      }
-    } catch (e) {
-      // Invalid date in URL, fall back to today
-    }
-  }
-  
-  return startOfDay(new Date())
-}
-
-/**
- * Update URL with current date
- */
-function updateURL(date, replace = false) {
-  const dateString = format(date, 'yyyy-MM-dd')
-  const url = new URL(window.location)
-  url.searchParams.set('date', dateString)
-  url.hash = '' // Remove trailing hash
-  if (replace) {
-    window.history.replaceState({}, '', url)
-  } else {
-    window.history.pushState({}, '', url)
-  }
-}
-
-/**
- * Find the closest available date to a target date
- */
-export function findClosestDate(targetDate, availableDates) {
-  if (availableDates.size === 0) return null
-  
-  const targetDateStr = format(targetDate, 'yyyy-MM-dd')
-  
-  // If target date has a devotional, use it
-  if (availableDates.has(targetDateStr)) {
-    return targetDateStr
-  }
-  
-  // Otherwise, find the closest date
-  const sortedDates = Array.from(availableDates).sort()
-  let closestDate = sortedDates[0]
-  let minDiff = Math.abs(differenceInCalendarDays(parseISO(sortedDates[0]), targetDate))
-  
-  for (const dateStr of sortedDates) {
-    const diff = Math.abs(differenceInCalendarDays(parseISO(dateStr), targetDate))
-    if (diff < minDiff) {
-      minDiff = diff
-      closestDate = dateStr
-    }
-  }
-  
-  return closestDate
-}
-
-/**
- * Custom hook for managing date navigation state
- */
-export function useDateNavigation() {
-  const today = startOfDay(new Date())
-  const [currentDate, setCurrentDate] = useState(getInitialDate)
+export function useDateNavigation(availableDates) {
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
   const [showDatePicker, setShowDatePicker] = useState(false)
-  const [hasUserNavigated, setHasUserNavigated] = useState(false)
-  const isInitialMount = useRef(true)
-  const isPopState = useRef(false)
+  // The day at the plain address. It does not change at midnight while somebody is reading.
+  const [homeDate, setHomeDate] = useState(() => toDateString(new Date()))
 
-  // Update URL when date changes
-  useEffect(() => {
-    // Don't update URL if this change came from a popstate event
-    if (isPopState.current) {
-      isPopState.current = false
-      return
-    }
+  const dateInUrl = getDateFromSearch(search)
 
-    if (isInitialMount.current) {
-      // On initial mount, replace the URL instead of pushing
-      updateURL(currentDate, true)
-      isInitialMount.current = false
-    } else {
-      // On subsequent changes, push to history
-      updateURL(currentDate, false)
-    }
-  }, [currentDate])
+  const currentDate = useMemo(() => {
+    const date = dateInUrl ?? homeDate
+    const isMissing = availableDates.size > 0 && !availableDates.has(date)
+    return parseISO(isMissing ? findClosestDate(date, availableDates) : date)
+  }, [dateInUrl, homeDate, availableDates])
 
-  // Handle browser back/forward buttons
-  useEffect(() => {
-    const handlePopState = () => {
-      isPopState.current = true
-      const date = getInitialDate()
-      setCurrentDate(date)
-    }
-
-    window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
-
-  const handlePreviousDay = () => {
-    setCurrentDate(prev => subDays(prev, 1))
+  const goToDate = date => {
+    const today = toDateString(new Date())
+    const path = getDayPath(date, today)
+    setHomeDate(today)
     setShowDatePicker(false)
-    setHasUserNavigated(true)
-  }
-
-  const handleNextDay = () => {
-    const nextDate = addDays(currentDate, 1)
-    setCurrentDate(nextDate)
-    setShowDatePicker(false)
-    setHasUserNavigated(true)
-  }
-
-  const handleDateSelect = dateString => {
-    const selectedDate = startOfDay(parseISO(dateString))
-    setCurrentDate(selectedDate)
-    setShowDatePicker(false)
-    setHasUserNavigated(true)
-  }
-
-  const toggleDatePicker = () => {
-    setShowDatePicker(prev => !prev)
-  }
-
-  const navigateToClosestDate = (availableDates) => {
-    const closestDate = findClosestDate(currentDate, availableDates)
-    if (closestDate && closestDate !== format(currentDate, 'yyyy-MM-dd')) {
-      // Treat auto-navigation like initial mount - use replaceState
-      isInitialMount.current = true
-      const selectedDate = startOfDay(parseISO(closestDate))
-      setCurrentDate(selectedDate)
-      setShowDatePicker(false)
-      // Don't set hasUserNavigated for auto-navigation
-    }
+    navigate(path, { replace: path === pathname + search })
+    // After navigate, so that the browser remembers the position in the previous text
+    window.scrollTo(0, 0)
   }
 
   return {
     currentDate,
-    today,
+    today: startOfDay(new Date()),
+    hasDateInUrl: dateInUrl !== null,
     showDatePicker,
-    handlePreviousDay,
-    handleNextDay,
-    handleDateSelect,
-    toggleDatePicker,
-    navigateToClosestDate,
-    hasUserNavigated,
+    handlePreviousDay: () => goToDate(toDateString(subDays(currentDate, 1))),
+    handleNextDay: () => goToDate(toDateString(addDays(currentDate, 1))),
+    handleDateSelect: goToDate,
+    toggleDatePicker: () => setShowDatePicker(isShown => !isShown),
+    closeDatePicker: () => setShowDatePicker(false),
   }
 }

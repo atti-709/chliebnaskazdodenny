@@ -1,42 +1,32 @@
-import { useState, useEffect } from 'react'
-import { format } from 'date-fns'
+import { useEffect, useState } from 'react'
 import { getDevotionalByDate } from '../api/notion.ts'
 
 /**
- * Custom hook for fetching devotional data
+ * Loads the devotional of a day
+ * @param {string} date - Date (YYYY-MM-DD)
+ * @returns {{devotional: Object|null, loading: boolean, error: boolean}} Always for that day,
+ *   never what was loaded for another one
  */
-export function useDevotional(currentDate) {
-  const [devotional, setDevotional] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+export function useDevotional(date) {
+  const [result, setResult] = useState({ date: null, devotional: null, error: false })
 
   useEffect(() => {
-    // Don't fetch if no date provided (waiting for initial navigation)
-    if (!currentDate) {
-      setLoading(false)
-      setDevotional(null)
-      return
+    // The answer for a day that the visitor has left already may come last
+    let isCurrent = true
+    getDevotionalByDate(date)
+      .then(devotional => {
+        if (isCurrent) setResult({ date, devotional, error: false })
+      })
+      .catch(error => {
+        console.error('Error fetching devotional:', error)
+        if (isCurrent) setResult({ date, devotional: null, error: true })
+      })
+
+    return () => {
+      isCurrent = false
     }
+  }, [date])
 
-    const fetchDevotional = async () => {
-      setLoading(true)
-      setError(null)
-
-      try {
-        const dateString = format(currentDate, 'yyyy-MM-dd')
-        const data = await getDevotionalByDate(dateString)
-        setDevotional(data)
-      } catch (err) {
-        console.error('Error fetching devotional from Notion:', err)
-        setError(err)
-        setDevotional(null)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchDevotional()
-  }, [currentDate])
-
-  return { devotional, loading, error }
+  if (result.date !== date) return { devotional: null, loading: true, error: false }
+  return { devotional: result.devotional, loading: false, error: result.error }
 }
