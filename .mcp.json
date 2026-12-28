@@ -2,9 +2,9 @@
   "mcpServers": {
     "notion-chnk": {
       "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@notionhq/notion-mcp-server"],
-      "env": { "NOTION_TOKEN": "${NOTION_TOKEN_CHNK}" }
+      "command": "/opt/homebrew/bin/op",
+      "args": ["run", "--", "npx", "-y", "@notionhq/notion-mcp-server"],
+      "env": { "NOTION_TOKEN": "op://Personal/Notion token chnk/credential" }
     }
   }
 }
