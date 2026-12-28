@@ -10,8 +10,8 @@ function Footer() {
         <FooterLinks />
       </div>
 
-      {/* Copyright, Logo, Contact */}
-      <div className="flex flex-col md:flex-row gap-4 md:gap-8 items-center justify-center">
+      {/* Copyright, Logo, Contact, Privacy */}
+      <div className="flex flex-col md:flex-row gap-4 md:gap-6 lg:gap-8 items-center justify-center">
         <p className="font-display font-bold text-sm md:text-base text-chnk-primary text-center">
           &copy; {new Date().getFullYear()}, IN Network Slovakia
         </p>
@@ -32,6 +32,13 @@ function Footer() {
           className="font-display font-bold text-sm md:text-base text-chnk-primary text-center hover:text-white transition-colors duration-300"
         >
           Podporte nás
+        </Link>
+
+        <Link
+          to="/ochrana-sukromia"
+          className="font-display font-bold text-sm md:text-base text-chnk-primary text-center hover:text-white transition-colors duration-300"
+        >
+          Ochrana súkromia
         </Link>
       </div>
     </footer>

@@ -20,11 +20,7 @@ export function useMetaTags({ currentDate, devotional }) {
     document.title = SITE_TITLE
 
     // Update URL-related meta tags only
-    updateMetaTag('og:url', url, 'property')
-    updateMetaTag('twitter:url', url, 'property')
-
-    // Update canonical URL
-    updateLinkTag('canonical', url)
+    updateUrlTags(url)
 
     // Add article-specific meta tags if we have a devotional
     if (devotional) {
@@ -35,6 +31,29 @@ export function useMetaTags({ currentDate, devotional }) {
       updateMetaTag('og:type', 'website', 'property')
     }
   }, [currentDate, devotional])
+}
+
+/**
+ * Sets the title and the address of a page without a devotional
+ * @param {Object} options - Configuration options
+ * @param {string} options.title - Page title, shown before the name of the site
+ * @param {string} options.path - Path of the page, e.g. /kontakt
+ */
+export function usePageMeta({ title, path }) {
+  useEffect(() => {
+    document.title = `${title} – ${SITE_TITLE}`
+    updateUrlTags(`${BASE_URL}${path}`)
+  }, [title, path])
+}
+
+/**
+ * Updates the canonical URL and the URL-related meta tags
+ * @param {string} url - Absolute URL of the page
+ */
+function updateUrlTags(url) {
+  updateMetaTag('og:url', url, 'property')
+  updateMetaTag('twitter:url', url, 'property')
+  updateLinkTag('canonical', url)
 }
 
 /**
