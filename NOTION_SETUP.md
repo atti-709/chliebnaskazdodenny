@@ -58,7 +58,9 @@ pairs (spaces around entries are ignored). How it is used:
 
 - **Website** (`api/devotionals.js`): a single day is read from the database of that day's
   year (a year without a database simply shows "not found"); the list of available dates
-  and `getAll` are merged from all databases.
+  and `getAll` are merged from all databases. Texts become public a week before their day, so
+  you can prepare them for the whole year. To see all of them on your own computer, add
+  `VITE_DEBUG=1` to `.env.local`.
 - **Scripts** (`scripts/`): each episode/devotional uses the database of its date's year.
   Episode numbers restart every year (1 January is #1), and every year is its own iTunes
   season on RSS.com (2026 = season 1, 2027 = season 2, ...).

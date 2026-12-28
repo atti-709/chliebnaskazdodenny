@@ -16,14 +16,24 @@ App (45 lines)
 │   ├── LoadingSpinner (if loading)
 │   ├── DevotionalContent (if data available)
 │   │   ├── Title & Quote
-│   │   ├── SpotifyPlayer
-│   │   └── NotionBlocksRenderer
-│   │       └── (various block components)
+│   │   ├── AudioPlayer (or SpotifyPlayer, if we have no recording)
+│   │   ├── NotionBlocksRenderer
+│   │   │   └── (various block components)
+│   │   └── ShareButton
 │   └── EmptyState (if no data)
 │       └── BookIcon
 │
 └── Footer
 ```
+
+The other pages are `Contact`, `Privacy` and `NotFound`, all inside `InfoPage`. A new page needs a
+route in `main.jsx`, a rewrite in `vercel.json` and an entry in `public/sitemap.xml`. `npm test`
+checks that they match.
+
+### Which Day Is Shown
+
+The address decides: `/` is today, `/?date=YYYY-MM-DD` is any other day. The website itself never
+adds today's date to the address, so a bookmark of it opens the current day every time.
 
 ### Data Flow
 
@@ -32,9 +42,9 @@ User Interaction
        ↓
 useDateNavigation Hook
        ↓
-Date State Update
+Address of the Page
        ↓
-useDevotional Hook (monitors date changes)
+useDevotional Hook (loads the day, ignores late answers for other days)
        ↓
 API Client (notion.ts)
        ↓
@@ -60,7 +70,9 @@ src/
 │   ├── DateNavigation.jsx           [Navigation controls]
 │   ├── DatePicker.jsx               [Date input]
 │   ├── DevotionalContent.jsx        [Content display]
+│   ├── AudioPlayer.jsx              [Our own recordings]
 │   ├── SpotifyPlayer.jsx            [Spotify embed]
+│   ├── ShareButton.jsx              [Link to the shown day]
 │   ├── LoadingSpinner.jsx           [Loading UI]
 │   ├── EmptyState.jsx               [Empty/error UI]
 │   ├── Footer.jsx                   [Footer]
@@ -75,11 +87,15 @@ src/
 │       └── utils.tsx                [List grouping logic]
 │
 ├── hooks/
-│   ├── useDevotional.js             [Data fetching logic]
-│   └── useDateNavigation.js         [Navigation state logic]
+│   ├── useDevotional.js             [Text of one day]
+│   ├── useAvailableDates.js         [Days with a public text]
+│   ├── useDateNavigation.js         [Navigation state logic]
+│   ├── useMorningReload.js          [New day on a page left open]
+│   └── useMetaTags.js               [Title and address of a page]
 │
 ├── utils/
-│   ├── notion.js                    [Shared Notion utilities]
+│   ├── dates.js                     [Days and their addresses]
+│   ├── text.js                      [Markdown and spacing]
 │   └── constants.js                 [App configuration]
 │
 └── api/
@@ -96,16 +112,15 @@ API Client (notion.ts)
     ↓
     ├─→ Development: server-simple.js (Vite middleware)
     │       ↓
-    │   Notion Utilities (utils/notion.js)
-    │       ↓
-    │   Notion API (direct HTTP)
-    │
-    └─→ Production: api/devotionals.js (Serverless)
+    └─→ Production: api/devotionals.js (Serverless, the same code in both)
             ↓
-        Notion Utilities (utils/notion.js)
+        Notion Utilities (api/_utils.js)
             ↓
-        Notion API (@notionhq/client)
+        Notion API (direct HTTP)
 ```
+
+`api/page.js` uses the same utilities. It builds the page of a day for link previews and search
+engines, which do not run the JavaScript of the website.
 
 ## Key Architectural Principles
 
@@ -122,7 +137,7 @@ Each file/component has one clear purpose:
 
 - Header manages header UI only
 - useDevotional manages data fetching only
-- notion.js handles data conversion only
+- text.js handles text formatting only
 
 ### 3. Don't Repeat Yourself (DRY)
 
@@ -163,7 +178,7 @@ Static Build (npm run build)
     ↓
 CDN (Static Assets)
     +
-Serverless Functions (api/devotionals.js)
+Serverless Functions (api/devotionals.js, api/page.js, api/podcast-feed.js)
     ↓
 Notion API
 ```
