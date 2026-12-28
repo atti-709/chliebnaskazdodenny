@@ -71,6 +71,10 @@ podcast has its own Cloudflare account. R2 is free up to 10 GB; 477 episodes tak
 DS record by itself after three days, so nothing has to be entered at Websupport. The protection
 works once `dig +short DS chliebnaskazdodenny.sk` returns a record.
 
+**E-mail:** nobody sends e-mail from this domain, and the SPF and DMARC records (`_dmarc`) ask other
+mail servers to refuse messages that pretend to come from it. Before somebody uses a mailbox at this
+domain, turn on DKIM at Websupport and send test messages, otherwise some of them will be refused.
+
 To upload from another computer, create an R2 API token with **Object Read & Write** for the
 podcast bucket only, and add to `.env.local`:
 
