@@ -11,7 +11,8 @@ interface NotionBlockComponentProps {
 }
 
 /**
- * Renders a single Notion block
+ * Renders a single Notion block. Headings are one level lower than in Notion, because the title
+ * of the devotional is the h1 of the page.
  */
 export const NotionBlockComponent: React.FC<NotionBlockComponentProps> = ({ block }) => {
   switch (block.type) {
@@ -24,23 +25,23 @@ export const NotionBlockComponent: React.FC<NotionBlockComponentProps> = ({ bloc
 
     case 'heading_1':
       return (
-        <h1 className="text-3xl font-bold mb-6 mt-8">
+        <h2 className="text-3xl font-bold mb-6 mt-8">
           <RichText richText={block.heading_1?.rich_text || []} />
-        </h1>
+        </h2>
       )
 
     case 'heading_2':
       return (
-        <h2 className="text-2xl font-bold mb-4 mt-6">
+        <h3 className="text-2xl font-bold mb-4 mt-6">
           <RichText richText={block.heading_2?.rich_text || []} />
-        </h2>
+        </h3>
       )
 
     case 'heading_3':
       return (
-        <h3 className="text-xl font-bold mb-3 mt-4">
+        <h4 className="text-xl font-bold mb-3 mt-4">
           <RichText richText={block.heading_3?.rich_text || []} />
-        </h3>
+        </h4>
       )
 
     case 'bulleted_list_item':

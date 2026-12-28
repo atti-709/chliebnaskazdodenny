@@ -1,17 +1,8 @@
 import { NotionBlocksRenderer } from './NotionBlocksRenderer/index.tsx'
 import PodcastPlayer from './SpotifyPlayer'
+import { stripMarkdown, widenSpaces } from '../utils/text'
 import iconReading from '../assets/icon-reading.svg'
 import iconReadingEvening from '../assets/icon-reading-evening.svg'
-
-// Strip Markdown formatting (asterisks) from text
-function stripMarkdown(text) {
-  if (!text) return ''
-  // Remove bold (**text**)
-  let result = text.replace(/\*\*(.+?)\*\*/g, '$1')
-  // Remove italic (*text*)
-  result = result.replace(/\*(.+?)\*/g, '$1')
-  return result
-}
 
 // Format quote: remove trailing period, split quote and reference
 function formatQuote(quote) {
@@ -45,11 +36,11 @@ function DevotionalContent({ devotional }) {
     <article className="fade-in flex flex-col gap-5 md:gap-8 items-center">
       {/* Title and Quote */}
       <div className="text-center flex flex-col gap-2 items-center">
-        <h2 className="text-2xl md:text-3xl font-display font-bold text-chnk-dark leading-tight">
-          {devotional.title}
-        </h2>
+        <h1 className="text-2xl md:text-3xl font-display font-bold text-chnk-dark leading-tight">
+          {widenSpaces(devotional.title)}
+        </h1>
         <div className="font-display text-base md:text-lg text-chnk-dark leading-7">
-          <p>{quoteText}</p>
+          <p>{widenSpaces(quoteText)}</p>
           {quoteReference && <p>({quoteReference})</p>}
         </div>
       </div>
@@ -112,11 +103,11 @@ function DevotionalContent({ devotional }) {
       {/* Prayer */}
       {prayerText && (
         <div className="border-l-[4px] border-chnk-dark bg-chnk-primary-2/30 rounded-r-2xl md:rounded-r-3xl flex flex-col gap-3 p-5 md:p-8 w-full">
-          <p className="font-display font-bold text-lg md:text-xl text-chnk-dark">
+          <h2 className="font-display font-bold text-lg md:text-xl text-chnk-dark">
             Modlitba
-          </p>
+          </h2>
           <p className="font-display font-normal text-base md:text-lg text-chnk-dark leading-relaxed whitespace-pre-line">
-            {prayerText}
+            {widenSpaces(prayerText)}
           </p>
         </div>
       )}
@@ -124,11 +115,11 @@ function DevotionalContent({ devotional }) {
       {/* Questions */}
       {devotional.questions && (
         <div className="border-l-[4px] border-chnk-dark bg-chnk-primary-2/30 rounded-r-2xl md:rounded-r-3xl flex flex-col gap-3 p-5 md:p-8 w-full">
-          <p className="font-display font-bold text-lg md:text-xl text-chnk-dark">
+          <h2 className="font-display font-bold text-lg md:text-xl text-chnk-dark">
             Otázky na zamyslenie
-          </p>
+          </h2>
           <p className="font-display font-normal text-base md:text-lg text-chnk-dark leading-relaxed whitespace-pre-line">
-            {devotional.questions}
+            {widenSpaces(devotional.questions)}
           </p>
         </div>
       )}

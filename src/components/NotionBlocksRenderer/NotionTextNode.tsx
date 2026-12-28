@@ -4,6 +4,7 @@
 
 import React from 'react'
 import type { NotionTextNode } from '../../api/notion.types'
+import { widenSpaces } from '../../utils/text'
 import { applyAnnotations } from './annotations'
 
 interface NotionTextNodeProps {
@@ -16,7 +17,7 @@ interface NotionTextNodeProps {
 export const NotionTextNodeComponent: React.FC<NotionTextNodeProps> = ({ node }) => {
   const { text, annotations } = node
 
-  let element = <span>{text.content}</span>
+  let element = <span>{widenSpaces(text.content)}</span>
 
   // Apply text annotations
   element = applyAnnotations(element, annotations)

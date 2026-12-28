@@ -28,7 +28,8 @@ const BINDING =
 
 function LoadingSpinner() {
   return (
-    <div className="flex justify-center items-center min-h-[calc(100vh-300px)]">
+    <div role="status" className="flex justify-center items-center min-h-[calc(100vh-300px)]">
+      <span className="sr-only">Načítava sa…</span>
       <svg
         viewBox="0 0 66.3 49"
         className="w-16 h-auto md:w-20"

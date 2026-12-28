@@ -17,7 +17,7 @@ function Footer() {
         </p>
 
         <div className="h-[40px] md:h-[50px] w-auto">
-          <img src={logoFooter} alt="ChNK Logo" className="h-full w-auto" />
+          <img src={logoFooter} alt="Chlieb náš každodenný" className="h-full w-auto" />
         </div>
 
         <Link

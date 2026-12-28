@@ -41,7 +41,7 @@ function FooterLinks() {
 
       {/* Apple Podcasts */}
       <a
-        href="https://podcasts.apple.com/us/podcast/chlieb-n%C3%A1%C5%A1-ka%C5%BEdodenn%C3%BD/id1865524479"
+        href="https://podcasts.apple.com/sk/podcast/chlieb-n%C3%A1%C5%A1-ka%C5%BEdodenn%C3%BD/id1865524479"
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Apple Podcasts"
