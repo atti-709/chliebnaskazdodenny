@@ -5,6 +5,9 @@
 // Devotionals live in one Notion database per year (see NOTION_DATABASE_IDS in
 // NOTION_SETUP.md). Single-date lookups go to that year's database; list
 // endpoints aggregate across all configured databases.
+//
+// The databases contain the whole year in advance. Texts become public a week before
+// their day and recordings at their publish time, so everything newer is left out here.
 
 import {
   convertNotionPageToDevotional,
@@ -12,9 +15,11 @@ import {
   fetchLatestPages,
   fetchPageBlocks,
   findPageByDate,
+  getCacheControl,
+  getLastPublicDate,
   getNotionDatabases,
 } from './_utils.js'
-import { loadPodcast, withAudio } from './_podcast.js'
+import { getSecondsToNextEpisode, loadPodcast, withAudio } from './_podcast.js'
 
 export default async function handler(req, res) {
   // Enable CORS
@@ -60,11 +65,14 @@ export default async function handler(req, res) {
     console.error('Podcast data could not be loaded:', error)
   }
 
+  const now = Date.now()
+  const lastPublicDate = getLastPublicDate(now)
+
   // Fetches blocks for a page and converts to devotional format
   const fetchAndConvertPage = async page => {
     const blocks = await fetchPageBlocks(page.id, NOTION_API_KEY)
     const devotional = convertNotionPageToDevotional(page, blocks)
-    return podcast ? withAudio(devotional, podcast) : { ...devotional, audio: null }
+    return podcast ? withAudio(devotional, podcast, now) : { ...devotional, audio: null }
   }
 
   try {
@@ -79,7 +87,8 @@ export default async function handler(req, res) {
       }
 
       // Queries the database for the date's year (null if that year has no database)
-      const page = await findPageByDate(databases, NOTION_API_KEY, date)
+      const isPublic = !lastPublicDate || date <= lastPublicDate
+      const page = isPublic ? await findPageByDate(databases, NOTION_API_KEY, date) : null
 
       if (!page) {
         res.status(404).json({ error: 'Devotional not found' })
@@ -88,8 +97,9 @@ export default async function handler(req, res) {
 
       const devotional = await fetchAndConvertPage(page)
 
-      // Cache for 1 hour (devotionals don't change frequently)
-      res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate')
+      // Cache for 1 hour (devotionals don't change frequently), or until the recording is out
+      const episodes = podcast?.episodes.filter(episode => episode.date === date) ?? []
+      res.setHeader('Cache-Control', getCacheControl(3600, getSecondsToNextEpisode(episodes, now)))
       res.status(200).json(devotional)
       return
     }
@@ -104,7 +114,7 @@ export default async function handler(req, res) {
         return
       }
 
-      const pages = await fetchLatestPages(databases, NOTION_API_KEY, limit)
+      const pages = await fetchLatestPages(databases, NOTION_API_KEY, limit, lastPublicDate)
 
       const devotionals = []
       for (const page of pages) {
@@ -113,17 +123,17 @@ export default async function handler(req, res) {
       }
 
       // Cache for 30 minutes (list changes more frequently)
-      res.setHeader('Cache-Control', 's-maxage=1800, stale-while-revalidate')
+      res.setHeader('Cache-Control', getCacheControl(1800))
       res.status(200).json(devotionals)
       return
     }
 
     // Get available dates
     if (action === 'getDates') {
-      const dates = await fetchAllDates(databases, NOTION_API_KEY)
+      const dates = await fetchAllDates(databases, NOTION_API_KEY, lastPublicDate)
 
       // Cache for 1 hour (dates don't change frequently)
-      res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate')
+      res.setHeader('Cache-Control', getCacheControl(3600))
       res.status(200).json(dates)
       return
     }

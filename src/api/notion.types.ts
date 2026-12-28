@@ -146,7 +146,6 @@ export interface DevotionalAudio {
   url: string
   countUrl: string | null // counts a play when requested, null: not counted
   seconds: number
-  publishedAt: string // ISO date and time
 }
 
 // Devotional data structure returned from API
@@ -157,12 +156,11 @@ export interface Devotional {
   quote: string
   text: NotionBlock[]
   spotifyEmbedUri: string
-  audio: DevotionalAudio | null // null: use spotifyEmbedUri
+  audio: DevotionalAudio | null // null: not published yet or use spotifyEmbedUri
   questions: string
   verseDay: string
   prayer: string
   verseEvening: string
   createdAt: string
   updatedAt: string
-  url: string
 }
